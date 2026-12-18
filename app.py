@@ -13,12 +13,14 @@ from src.utils.logger import system_logger
 from ui.components.theme import inject_custom_css, render_top_hud_bar
 from ui.pages import (
     get_architecture_overview,
+    render_command_queue_page,
     render_dashboard_page,
     render_design_patterns_page,
     render_flight_controller_page,
     render_navigation_page,
     render_sensor_integration_page,
     render_telemetry_system_page,
+    render_threat_factory_page,
     render_uav_config_page,
 )
 
@@ -40,6 +42,8 @@ def render_app() -> None:
         or not hasattr(st.session_state["simulator"], "get_hud_telemetry")
         or not hasattr(st.session_state["simulator"], "uav_position")
         or not hasattr(st.session_state["simulator"], "run_tactical_scenario")
+        or not hasattr(st.session_state["simulator"], "command_invoker")
+        or not hasattr(st.session_state["simulator"], "threat_registry")
     ):
         st.session_state["simulator"] = MissionSimulator()
 
@@ -58,7 +62,9 @@ def render_app() -> None:
             "4. 🔐 Telemetry System (Decorator)": "DECORATOR",
             "5. 🎮 Flight Controller (State)": "STATE",
             "6. 🧭 Navigation (Strategy)": "STRATEGY",
-            "7. 📐 Design Patterns (UML)": "PATTERNS",
+            "7. 🏭 Threat Factory (Factory Method)": "FACTORY",
+            "8. 📜 Command Queue (Command)": "COMMAND",
+            "9. 📐 Design Patterns (UML)": "PATTERNS",
         }
         selected_label = st.radio("Simülasyon Ekranları:", options=list(pages.keys()))
         active_page = pages[selected_label]
@@ -93,6 +99,10 @@ def render_app() -> None:
         render_flight_controller_page(sim)
     elif active_page == "STRATEGY":
         render_navigation_page(sim)
+    elif active_page == "FACTORY":
+        render_threat_factory_page(sim)
+    elif active_page == "COMMAND":
+        render_command_queue_page(sim)
     elif active_page == "PATTERNS":
         render_design_patterns_page(sim)
 

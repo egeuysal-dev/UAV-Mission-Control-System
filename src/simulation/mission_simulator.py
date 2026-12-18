@@ -36,7 +36,9 @@ from src.patterns.builder import (
     StrikeUAVBuilder,
     UAVPlatform,
 )
+from src.patterns.command import MissionCommandInvoker
 from src.patterns.decorator import TelemetryChannel, build_telemetry_chain
+from src.patterns.factory import AirspaceThreat, ThreatFactoryRegistry
 from src.patterns.state import FlightController, PreflightIdleState
 from src.patterns.strategy import (
     LoiteringSearchStrategy,
@@ -60,6 +62,9 @@ class MissionSimulator:
     radar_adapter: StanagRadarAdapter = field(init=False)
     thermal_adapter: ThermalCameraAdapter = field(init=False)
     navigation_system: NavigationSystem = field(init=False)
+    threat_registry: ThreatFactoryRegistry = field(init=False)
+    command_invoker: MissionCommandInvoker = field(init=False)
+    dynamic_threats: List[AirspaceThreat] = field(default_factory=list)
     decorator_layers: List[str] = field(
         default_factory=lambda: [
             "CompressionDecorator",
@@ -120,6 +125,10 @@ class MissionSimulator:
 
         # 5. Decorator: İlk telemetri paketini oluştur
         self.transmit_current_telemetry(status_note="INITIAL_SYSTEM_BOOT")
+
+        # 6. Factory Method & 7. Command: Tehdit fabrikası kayıt defteri ve komut kuyruğu
+        self.threat_registry = ThreatFactoryRegistry()
+        self.command_invoker = MissionCommandInvoker()
 
     @staticmethod
     def _compute_bearing_deg(p1: Point2D, p2: Point2D) -> float:
@@ -666,3 +675,74 @@ class MissionSimulator:
         for ev in system_logger.get_events():
             writer.writerow([ev.timestamp, ev.level, ev.module, ev.message])
         return output.getvalue()
+
+    def deploy_factory_threat(
+        self,
+        threat_type_key: str,
+        threat_id: str,
+        x_km: float,
+        y_km: float,
+        radius_km: Optional[float] = None,
+    ) -> AirspaceThreat:
+        """
+        Factory Method Kalıbı: Seçilen tehdit fabrikası üzerinden yeni bir
+        `AirspaceThreat` üretir, haritadaki kısıtlı bölgelere ekler ve rotayı günceller.
+        """
+        threat = self.threat_registry.deploy(
+            threat_type_key=threat_type_key,
+            threat_id=threat_id,
+            x_km=x_km,
+            y_km=y_km,
+            radius_km=radius_km,
+        )
+        # Aynı ID varsa güncelle, yoksa ekle
+        self.dynamic_threats = [t for t in self.dynamic_threats if t.threat_id != threat.threat_id]
+        self.dynamic_threats.append(threat)
+        self.restricted_zones = [z for z in self.restricted_zones if z.zone_id != threat.threat_id]
+        self.restricted_zones.append(threat.to_restricted_zone())
+
+        if threat.threat_type == "EW_JAMMER":
+            self.simulate_interference = True
+
+        self.last_route_plan = self.navigation_system.calculate_route(
+            self.start_point,
+            self.destination_point,
+            self.restricted_zones,
+        )
+        self._update_heading_from_route()
+        return threat
+
+    def remove_factory_threat(self, threat_id: str) -> bool:
+        """Factory ile eklenmiş bir tehdidi haritadan ve kısıtlı bölgelerden kaldırır."""
+        before = len(self.dynamic_threats)
+        self.dynamic_threats = [t for t in self.dynamic_threats if t.threat_id != threat_id]
+        self.restricted_zones = [z for z in self.restricted_zones if z.zone_id != threat_id]
+        removed = len(self.dynamic_threats) < before
+        if removed:
+            self.last_route_plan = self.navigation_system.calculate_route(
+                self.start_point,
+                self.destination_point,
+                self.restricted_zones,
+            )
+            self._update_heading_from_route()
+            system_logger.info("Factory", f"Dinamik tehdit kaldırıldı: {threat_id}")
+        return removed
+
+    def clear_dynamic_threats(self) -> None:
+        """Factory ile eklenen tüm dinamik tehditleri temizleyip varsayılan bölgelere döner."""
+        dynamic_ids = {t.threat_id for t in self.dynamic_threats}
+        self.dynamic_threats.clear()
+        self.restricted_zones = [z for z in self.restricted_zones if z.zone_id not in dynamic_ids]
+        self.last_route_plan = self.navigation_system.calculate_route(
+            self.start_point,
+            self.destination_point,
+            self.restricted_zones,
+        )
+        self._update_heading_from_route()
+
+    def get_dynamic_ew_jamming_db(self) -> float:
+        """Haritaya eklenmiş EW karıştırıcıların toplam ek RF karıştırma şiddetini (dB) döndürür."""
+        if not self.dynamic_threats:
+            return 0.0
+        extra = sum(t.rf_jamming_db for t in self.dynamic_threats if t.threat_type == "EW_JAMMER")
+        return round(min(30.0, extra), 1)

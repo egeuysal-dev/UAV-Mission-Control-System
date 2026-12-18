@@ -74,10 +74,12 @@ def render_navigation_page(sim: MissionSimulator) -> None:
 
         sim.start_point = Point2D(start_x, start_y, "Kalkış (Start)")
         sim.destination_point = Point2D(dest_x, dest_y, "Hedef (Target)")
-        sim.restricted_zones = [
+        base_zones = [
             RestrictedZone("RZ-ALPHA", "Kısıtlı Bölge Alfa", Point2D(42.0, 40.0, "RZ-ALPHA"), r1),
             RestrictedZone("RZ-BRAVO", "Kısıtlı Bölge Bravo", Point2D(66.0, 62.0, "RZ-BRAVO"), r2),
         ]
+        dynamic_zones = [t.to_restricted_zone() for t in sim.dynamic_threats]
+        sim.restricted_zones = base_zones + dynamic_zones
 
         if selected_key == "SHORTEST_PATH":
             sim.navigation_system.set_strategy(ShortestPathStrategy())

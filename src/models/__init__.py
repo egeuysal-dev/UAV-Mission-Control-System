@@ -1,5 +1,6 @@
 """Veri modelleri ve ortak alan (domain) nesneleri."""
 
+from src.models.command_models import CommandExecutionError, CommandExecutionRecord
 from src.models.flight_state_models import (
     FlightCommands,
     InvalidFlightCommandError,
@@ -19,6 +20,7 @@ from src.models.telemetry_models import (
     TelemetryProcessingError,
     TelemetryStageRecord,
 )
+from src.models.threat_models import ThreatFactoryError, ThreatProfileSpec
 from src.models.uav_models import (
     COMMS_CATALOG,
     PAYLOAD_CATALOG,
@@ -31,6 +33,8 @@ from src.models.uav_models import (
 
 __all__ = [
     "COMMS_CATALOG",
+    "CommandExecutionError",
+    "CommandExecutionRecord",
     "DEFAULT_RESTRICTED_ZONES",
     "PAYLOAD_CATALOG",
     "SENSOR_CATALOG",
@@ -50,5 +54,7 @@ __all__ = [
     "TelemetryPacketResult",
     "TelemetryProcessingError",
     "TelemetryStageRecord",
+    "ThreatFactoryError",
+    "ThreatProfileSpec",
     "UAVConfigurationError",
 ]

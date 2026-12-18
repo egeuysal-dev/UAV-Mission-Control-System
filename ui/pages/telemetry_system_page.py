@@ -133,11 +133,18 @@ def render_telemetry_system_page(sim: MissionSimulator) -> None:
     ew_col1, ew_col2 = st.columns([3, 2])
 
     with ew_col1:
+        extra_ew = sim.get_dynamic_ew_jamming_db()
+        default_jam = min(32.0, max(20.0, extra_ew))
+        if extra_ew > 0:
+            st.warning(
+                f"🟣 **Factory Method EW Entegrasyonu:** Haritada konuşlu dinamik `EwJammerThreat` "
+                f"istasyonları RF spektruma `+{extra_ew:.1f} dB` ek karıştırma uyguluyor!"
+            )
         jam_intensity = st.slider(
             "Düşman Elektronik Karıştırma (Jamming) Şiddeti (+dB):",
             min_value=5.0,
             max_value=32.0,
-            value=20.0,
+            value=float(default_jam),
             step=1.0,
             disabled=not sim.simulate_interference,
         )
