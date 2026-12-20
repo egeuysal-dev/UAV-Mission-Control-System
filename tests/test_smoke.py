@@ -25,6 +25,8 @@ def test_pattern_packages_importable() -> None:
         "src.patterns.decorator",
         "src.patterns.state",
         "src.patterns.strategy",
+        "src.patterns.factory",
+        "src.patterns.command",
         "src.simulation",
         "src.services",
         "src.utils",
@@ -59,12 +61,14 @@ def test_mission_event_logger() -> None:
 
 
 def test_architecture_overview_structure() -> None:
-    """Uygulama iskeletindeki mimari özet tablosunun 5 GoF kalıbını içerdiğini doğrular."""
+    """Uygulama iskeletindeki mimari özet tablosunun 7 GoF kalıbını içerdiğini doğrular."""
     overview = get_architecture_overview()
-    assert len(overview) == 5
+    assert len(overview) == 7
     pattern_names = [item["pattern"] for item in overview]
     assert "1. Builder" in pattern_names
     assert "2. Adapter" in pattern_names
     assert "3. Decorator" in pattern_names
     assert "4. State" in pattern_names
     assert "5. Strategy" in pattern_names
+    assert "6. Factory Method" in pattern_names
+    assert "7. Command" in pattern_names

@@ -324,3 +324,135 @@ classDiagram
     RoutePlanningStrategy <|-- RadarEvasionStrategy
     RoutePlanningStrategy <|-- LoiteringSearchStrategy
 ```
+
+---
+
+### 4.6. Factory Method Kalıbı (Yaratımsal)
+
+```mermaid
+classDiagram
+    class AirspaceThreat {
+        <<abstract>>
+        +ThreatProfileSpec spec
+        +to_restricted_zone() RestrictedZone
+        +evaluate_impact(uav_position: Point2D, uav_altitude_m: float)* dict
+    }
+
+    class SamRadarThreat {
+        +evaluate_impact(uav_position: Point2D, uav_altitude_m: float) dict
+    }
+
+    class EwJammerThreat {
+        +evaluate_impact(uav_position: Point2D, uav_altitude_m: float) dict
+    }
+
+    class WeatherStormCell {
+        +evaluate_impact(uav_position: Point2D, uav_altitude_m: float) dict
+    }
+
+    class AirspaceThreatFactory {
+        <<abstract>>
+        +create_threat(threat_id: str, x_km: float, y_km: float, radius_km: float)* AirspaceThreat
+        +deploy_threat(threat_id: str, x_km: float, y_km: float, radius_km: float) AirspaceThreat
+    }
+
+    class SamRadarFactory {
+        +create_threat(...) SamRadarThreat
+    }
+
+    class EwJammerFactory {
+        +create_threat(...) EwJammerThreat
+    }
+
+    class WeatherHazardFactory {
+        +create_threat(...) WeatherStormCell
+    }
+
+    class ThreatFactoryRegistry {
+        -dict~str, AirspaceThreatFactory~ _factories
+        +register_factory(factory: AirspaceThreatFactory) None
+        +deploy(threat_type_key: str, ...) AirspaceThreat
+    }
+
+    AirspaceThreat <|-- SamRadarThreat
+    AirspaceThreat <|-- EwJammerThreat
+    AirspaceThreat <|-- WeatherStormCell
+    AirspaceThreatFactory <|-- SamRadarFactory
+    AirspaceThreatFactory <|-- EwJammerFactory
+    AirspaceThreatFactory <|-- WeatherHazardFactory
+    SamRadarFactory ..> SamRadarThreat : creates
+    EwJammerFactory ..> EwJammerThreat : creates
+    WeatherHazardFactory ..> WeatherStormCell : creates
+    ThreatFactoryRegistry o-- AirspaceThreatFactory : dispatches
+```
+
+---
+
+### 4.7. Command Kalıbı (Davranışsal)
+
+```mermaid
+classDiagram
+    class MissionCommand {
+        <<abstract>>
+        +name()* str
+        +description()* str
+        +execute()* str
+        +undo()* str
+    }
+
+    class FlightPhaseCommand {
+        -MissionSimulator _sim
+        +execute() str
+        +undo() str
+    }
+
+    class SwitchStrategyCommand {
+        -MissionSimulator _sim
+        +execute() str
+        +undo() str
+    }
+
+    class ToggleTelemetryLayerCommand {
+        -MissionSimulator _sim
+        +execute() str
+        +undo() str
+    }
+
+    class AdvanceRouteCommand {
+        -MissionSimulator _sim
+        +execute() str
+        +undo() str
+    }
+
+    class DeployThreatCommand {
+        -MissionSimulator _sim
+        +execute() str
+        +undo() str
+    }
+
+    class MacroMissionCommand {
+        -list~MissionCommand~ _commands
+        +execute() str
+        +undo() str
+    }
+
+    class MissionCommandInvoker {
+        -list~MissionCommand~ _pending_queue
+        -list~MissionCommand~ _undo_stack
+        -list~MissionCommand~ _redo_stack
+        +enqueue(command: MissionCommand) None
+        +execute_next() CommandExecutionRecord
+        +execute_all_queued() list~CommandExecutionRecord~
+        +undo_last() CommandExecutionRecord
+        +redo_last() CommandExecutionRecord
+    }
+
+    MissionCommand <|-- FlightPhaseCommand
+    MissionCommand <|-- SwitchStrategyCommand
+    MissionCommand <|-- ToggleTelemetryLayerCommand
+    MissionCommand <|-- AdvanceRouteCommand
+    MissionCommand <|-- DeployThreatCommand
+    MissionCommand <|-- MacroMissionCommand
+    MacroMissionCommand o-- MissionCommand : composes
+    MissionCommandInvoker o-- MissionCommand : queues & undoes
+```

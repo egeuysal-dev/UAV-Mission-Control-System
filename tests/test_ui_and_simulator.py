@@ -315,22 +315,24 @@ def test_state_machine_graph_tactical_scenarios_and_report_exports() -> None:
 
 def test_mermaid_uml_extractor_and_live_pattern_inspector() -> None:
     """
-    Öneri H: `docs/architecture_and_uml.md` içindeki tüm 6 Mermaid UML diyagramının
-    ayrıştırıldığını (`extract_mermaid_blocks`) ve Canlı Kalıp Nesne Denetçisinin
-    (`build_live_pattern_inspection`) 5 GoF kalıbı için çalışma zamanı sınıflarını
-    doğru raporladığını doğrular.
+    Öneri H + Seçenek A: `docs/architecture_and_uml.md` içindeki tüm 8 Mermaid UML
+    diyagramının ayrıştırıldığını (`extract_mermaid_blocks`) ve Canlı Kalıp Nesne
+    Denetçisinin (`build_live_pattern_inspection`) 7 GoF kalıbı için çalışma zamanı
+    sınıflarını doğru raporladığını doğrular.
     """
     doc_path = Path(__file__).resolve().parents[1] / "docs" / "architecture_and_uml.md"
     blocks = extract_mermaid_blocks(doc_path.read_text(encoding="utf-8"))
-    assert len(blocks) == 6
+    assert len(blocks) == 8
     assert any("classDiagram" in code for _, code in blocks)
     assert any("flowchart" in code for _, code in blocks)
 
     sim = MissionSimulator()
     sim.run_tactical_scenario("STRIKE_RADAR_EVASION")
     inspection = build_live_pattern_inspection(sim)
-    assert len(inspection) == 5
+    assert len(inspection) == 7
     assert "StrikeUAVBuilder" in inspection[0]["active_concrete_class"]
     assert "StanagRadarAdapter" in inspection[1]["active_concrete_class"]
     assert "BaseRadioChannel" in inspection[2]["active_concrete_class"]
     assert "RadarEvasionStrategy" in inspection[4]["active_concrete_class"]
+    assert "SamRadarFactory" in inspection[5]["active_concrete_class"]
+    assert "MissionCommandInvoker" in inspection[6]["context_or_product"]

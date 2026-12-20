@@ -54,6 +54,20 @@ def get_architecture_overview() -> List[Dict[str, str]]:
             "classes": "NavigationSystem, RoutePlanningStrategy, ShortestPathStrategy, RadarEvasionStrategy, LoiteringSearchStrategy",
             "status": "Tamamlandı (Aşama 6 + Öneri B/C)",
         },
+        {
+            "pattern": "6. Factory Method",
+            "category": "Yaratımsal (Creational)",
+            "module": "src.patterns.factory",
+            "classes": "AirspaceThreat, SamRadarThreat, EwJammerThreat, WeatherStormCell, AirspaceThreatFactory, SamRadarFactory, EwJammerFactory, WeatherHazardFactory, ThreatFactoryRegistry",
+            "status": "Tamamlandı (Genişletme — Seçenek A)",
+        },
+        {
+            "pattern": "7. Command",
+            "category": "Davranışsal (Behavioral)",
+            "module": "src.patterns.command",
+            "classes": "MissionCommand, FlightPhaseCommand, SwitchStrategyCommand, ToggleTelemetryLayerCommand, AdvanceRouteCommand, DeployThreatCommand, MacroMissionCommand, MissionCommandInvoker",
+            "status": "Tamamlandı (Genişletme — Seçenek A)",
+        },
     ]
 
 
@@ -63,12 +77,14 @@ def extract_mermaid_blocks(markdown_text: str) -> List[Tuple[str, str]]:
     başlıklarıyla birlikte ayrıştırır.
     """
     titles = [
-        "0. Sistem Geneli — 5 Kalıp Etkileşim Akışı",
-        "1. Builder Kalıbı (UML Sınıf Diyagramı)",
-        "2. Adapter Kalıbı (UML Sınıf Diyagramı)",
-        "3. Decorator Kalıbı (UML Sınıf Diyagramı)",
-        "4. State Kalıbı (UML Sınıf Diyagramı)",
-        "5. Strategy Kalıbı (UML Sınıf Diyagramı)",
+        "0. Sistem Geneli — Akış Diyagramı",
+        "1. Builder (UML)",
+        "2. Adapter (UML)",
+        "3. Decorator (UML)",
+        "4. State (UML)",
+        "5. Strategy (UML)",
+        "6. Factory Method (UML)",
+        "7. Command (UML)",
     ]
     matches = re.findall(r"```mermaid\s*(.*?)```", markdown_text, flags=re.DOTALL)
     result: List[Tuple[str, str]] = []
@@ -144,6 +160,34 @@ def build_live_pattern_inspection(sim: MissionSimulator) -> List[Dict[str, Any]]
                 f"Strateji: {nav.strategy.strategy_name} | "
                 f"Rota: {sim.last_route_plan.total_distance_km if sim.last_route_plan else 0:.1f} km | "
                 f"İlerleme: %{sim.route_progress_pct:.1f}"
+            ),
+        },
+        {
+            "pattern": "6. Factory Method (Yaratımsal)",
+            "context_or_product": f"{type(sim.threat_registry).__name__} @ {hex(id(sim.threat_registry))}",
+            "active_concrete_class": ", ".join(
+                sim.threat_registry.get_factory(k).__class__.__name__
+                for k in sim.threat_registry.get_available_types()
+            ),
+            "runtime_state": (
+                f"Üretilen Dinamik Tehdit: {len(sim.dynamic_threats)} | "
+                f"Toplam Kısıtlı Bölge: {len(sim.restricted_zones)} | "
+                f"Ek EW Karıştırma: +{sim.get_dynamic_ew_jamming_db():.1f} dB"
+            ),
+        },
+        {
+            "pattern": "7. Command (Davranışsal)",
+            "context_or_product": f"{type(sim.command_invoker).__name__} @ {hex(id(sim.command_invoker))}",
+            "active_concrete_class": (
+                f"Son Yürütülen: {sim.command_invoker.undo_stack[-1].__class__.__name__}"
+                if sim.command_invoker.undo_stack
+                else "Henüz yürütülen komut yok"
+            ),
+            "runtime_state": (
+                f"Bekleyen Kuyruk: {len(sim.command_invoker.pending_queue)} | "
+                f"Undo: {len(sim.command_invoker.undo_stack)} | "
+                f"Redo: {len(sim.command_invoker.redo_stack)} | "
+                f"Denetim Kaydı: {len(sim.command_invoker.audit_log)}"
             ),
         },
     ]
