@@ -1,6 +1,7 @@
 """Veri modelleri ve ortak alan (domain) nesneleri."""
 
 from src.models.command_models import CommandExecutionError, CommandExecutionRecord
+from src.models.fleet_models import FleetManagementError, FleetOrderRecord
 from src.models.flight_state_models import (
     FlightCommands,
     InvalidFlightCommandError,
@@ -39,6 +40,8 @@ __all__ = [
     "PAYLOAD_CATALOG",
     "SENSOR_CATALOG",
     "CommsModuleSpec",
+    "FleetManagementError",
+    "FleetOrderRecord",
     "FlightCommands",
     "InvalidFlightCommandError",
     "NavigationPlanningError",
