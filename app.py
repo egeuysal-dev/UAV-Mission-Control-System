@@ -16,7 +16,9 @@ from ui.pages import (
     render_command_queue_page,
     render_dashboard_page,
     render_design_patterns_page,
+    render_fleet_composite_page,
     render_flight_controller_page,
+    render_mission_iterator_page,
     render_navigation_page,
     render_sensor_integration_page,
     render_telemetry_system_page,
@@ -44,6 +46,7 @@ def render_app() -> None:
         or not hasattr(st.session_state["simulator"], "run_tactical_scenario")
         or not hasattr(st.session_state["simulator"], "command_invoker")
         or not hasattr(st.session_state["simulator"], "threat_registry")
+        or not hasattr(st.session_state["simulator"], "fleet_root")
     ):
         st.session_state["simulator"] = MissionSimulator()
 
@@ -64,7 +67,9 @@ def render_app() -> None:
             "6. 🧭 Navigation (Strategy)": "STRATEGY",
             "7. 🏭 Threat Factory (Factory Method)": "FACTORY",
             "8. 📜 Command Queue (Command)": "COMMAND",
-            "9. 📐 Design Patterns (UML)": "PATTERNS",
+            "9. 🌳 Fleet Hierarchy (Composite)": "COMPOSITE",
+            "10. 🔁 Mission Iterator (Iterator)": "ITERATOR",
+            "11. 📐 Design Patterns (UML)": "PATTERNS",
         }
         selected_label = st.radio("Simülasyon Ekranları:", options=list(pages.keys()))
         active_page = pages[selected_label]
@@ -103,6 +108,10 @@ def render_app() -> None:
         render_threat_factory_page(sim)
     elif active_page == "COMMAND":
         render_command_queue_page(sim)
+    elif active_page == "COMPOSITE":
+        render_fleet_composite_page(sim)
+    elif active_page == "ITERATOR":
+        render_mission_iterator_page(sim)
     elif active_page == "PATTERNS":
         render_design_patterns_page(sim)
 

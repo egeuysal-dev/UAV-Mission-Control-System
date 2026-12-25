@@ -3,8 +3,11 @@
 from ui.components.charts import (
     create_altitude_profile_chart,
     create_avionics_gauges_chart,
+    create_fleet_hierarchy_sunburst_chart,
+    create_fleet_squadron_comparison_chart,
     create_flight_dynamics_chart,
     create_flir_thermal_view_chart,
+    create_iterator_cursor_map_chart,
     create_rf_spectrum_chart,
     create_route_map_2d_chart,
     create_route_map_3d_chart,
@@ -24,8 +27,11 @@ from ui.components.theme import (
 __all__ = [
     "create_altitude_profile_chart",
     "create_avionics_gauges_chart",
+    "create_fleet_hierarchy_sunburst_chart",
+    "create_fleet_squadron_comparison_chart",
     "create_flight_dynamics_chart",
     "create_flir_thermal_view_chart",
+    "create_iterator_cursor_map_chart",
     "create_rf_spectrum_chart",
     "create_route_map_2d_chart",
     "create_route_map_3d_chart",

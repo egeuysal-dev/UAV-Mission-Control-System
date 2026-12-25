@@ -16,6 +16,7 @@ from src.models.navigation_models import Point2D, RestrictedZone, RoutePlan
 from src.models.sensor_models import TargetData
 from src.models.telemetry_models import TelemetryPacketResult
 from src.patterns.builder import UAVPlatform
+from src.patterns.composite import UAVSquadronComposite
 from src.patterns.state import FlightController
 
 _DARK_BG = "#0f172a"
@@ -1860,5 +1861,156 @@ def create_route_map_3d_chart(
         paper_bgcolor=_PAPER_BG,
         font=dict(color=_TEXT_COLOR),
         legend=dict(orientation="h", yanchor="bottom", y=-0.12, xanchor="center", x=0.5),
+    )
+    return fig
+
+
+def create_fleet_hierarchy_sunburst_chart(
+    fleet_root: UAVSquadronComposite,
+    metric: str = "weight_kg",
+) -> go.Figure:
+    """
+    Composite Kalıbı — Hiyerarşik İHA Filosu Sunburst Grafiği:
+    `UAVSquadronComposite` -> alt kollar -> `UAVUnitLeaf` ağacını seçilen
+    özyinelemeli metriğe (`weight_kg`, `fuel_kg`, `sensor_power_w`) göre çizer.
+    """
+    rows = fleet_root.to_flat_rows()
+    metric_titles = {
+        "weight_kg": ("Toplam Ağırlık (kg)", "kg"),
+        "fuel_kg": ("Yakıt Kapasitesi (kg)", "kg"),
+        "sensor_power_w": ("Sensör Güç Tüketimi (W)", "W"),
+    }
+    m_title, m_unit = metric_titles.get(metric, ("Toplam Ağırlık (kg)", "kg"))
+
+    ids = [r["node_id"] for r in rows]
+    labels = [r["label"] for r in rows]
+    parents = [r["parent_id"] for r in rows]
+    values = [max(0.1, float(r.get(metric, 0.0))) for r in rows]
+
+    color_map = {
+        "MIXED": "#0ea5e9",
+        "RECON": "#10b981",
+        "STRIKE": "#f97316",
+        "EMPTY": "#475569",
+    }
+    colors = [color_map.get(r["mission_type"], "#6366f1") for r in rows]
+    custom_hover = [
+        (
+            f"<b>{r['name']}</b> ({r['node_type']})<br>"
+            f"Profil: {r['mission_type']} | İHA Sayısı: {r['unit_count']}<br>"
+            f"Ağırlık: {r['weight_kg']:.1f} kg | Yakıt: {r['fuel_kg']:.1f} kg<br>"
+            f"Sensör Gücü: {r['sensor_power_w']:.0f} W<br>"
+            f"Aktif Emir: {r['current_order']}"
+        )
+        for r in rows
+    ]
+
+    fig = go.Figure(
+        go.Sunburst(
+            ids=ids,
+            labels=labels,
+            parents=parents,
+            values=values,
+            branchvalues="total",
+            marker=dict(colors=colors, line=dict(color="#0b1120", width=2)),
+            hovertext=custom_hover,
+            hovertemplate="%{hovertext}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title=f"🌳 Hiyerarşik Filo Ağacı Sunburst Dağılımı ({m_title})",
+        height=440,
+        margin=dict(l=15, r=15, t=50, b=15),
+        paper_bgcolor=_PAPER_BG,
+        font=dict(color=_TEXT_COLOR),
+    )
+    return fig
+
+
+def create_fleet_squadron_comparison_chart(
+    fleet_root: UAVSquadronComposite,
+) -> go.Figure:
+    """
+    Composite Kalıbı — Üst Filoya Bağlı Kol / Birim Karşılaştırma Grafiği:
+    Her doğrudan alt bileşenin özyinelemeli ağırlık, yakıt ve sensör gücünü karşılaştırır.
+    """
+    children = fleet_root.get_children()
+    names = [f"{c.node_id}: {c.name}" for c in children]
+    weights = [c.get_total_weight_kg() for c in children]
+    fuels = [c.get_total_fuel_kg() for c in children]
+    powers = [c.get_total_sensor_power_watts() for c in children]
+
+    fig = go.Figure()
+    fig.add_trace(go.Bar(name="Toplam Ağırlık (kg)", x=names, y=weights, marker_color="#38bdf8"))
+    fig.add_trace(go.Bar(name="Toplam Yakıt (kg)", x=names, y=fuels, marker_color="#f59e0b"))
+    fig.add_trace(go.Bar(name="Sensör Gücü (W)", x=names, y=powers, marker_color="#10b981"))
+
+    fig.update_layout(
+        barmode="group",
+        title=f"📊 '{fleet_root.name}' Alt Kol / Birim Özyinelemeli Metrik Karşılaştırması",
+        xaxis=dict(gridcolor=_GRID_COLOR),
+        yaxis=dict(title="Değer (kg / W)", gridcolor=_GRID_COLOR),
+        height=310,
+        margin=dict(l=25, r=25, t=48, b=30),
+        paper_bgcolor=_PAPER_BG,
+        plot_bgcolor=_DARK_BG,
+        font=dict(color=_TEXT_COLOR),
+        legend=dict(orientation="h", yanchor="bottom", y=-0.26, xanchor="center", x=0.5),
+    )
+    return fig
+
+
+def create_iterator_cursor_map_chart(
+    route_plan: RoutePlan,
+    restricted_zones: Sequence[RestrictedZone],
+    visited_waypoints: Sequence[Point2D],
+    current_waypoint: Optional[Point2D],
+    policy_name: str,
+) -> go.Figure:
+    """
+    Iterator Kalıbı — Rota Gezgini İmleç (Cursor) Haritası:
+    `RouteWaypointCollection` gezgininin (İleri veya Tersine RTB) şu ana kadar
+    ziyaret ettiği waypoint'leri ve aktif imlecin bulunduğu noktayı 2B haritada vurgular.
+    """
+    fig = create_route_map_2d_chart(
+        route_plans=[route_plan],
+        restricted_zones=restricted_zones,
+        active_strategy_name=route_plan.strategy_name,
+    )
+
+    if visited_waypoints:
+        fig.add_trace(
+            go.Scatter(
+                x=[p.x_km for p in visited_waypoints],
+                y=[p.y_km for p in visited_waypoints],
+                mode="lines+markers",
+                name="🔁 Iterator Ziyaret İzi",
+                line=dict(color="#f59e0b", width=4.5),
+                marker=dict(size=10, color="#fbbf24", symbol="circle"),
+            )
+        )
+
+    if current_waypoint is not None:
+        fig.add_trace(
+            go.Scatter(
+                x=[current_waypoint.x_km],
+                y=[current_waypoint.y_km],
+                mode="markers+text",
+                name=f"📍 Aktif İmleç ({current_waypoint.label})",
+                text=[f"📍 CURSOR: {current_waypoint.label}"],
+                textposition="bottom right",
+                textfont=dict(color="#38bdf8", size=12),
+                marker=dict(
+                    size=18,
+                    color="#38bdf8",
+                    symbol="star",
+                    line=dict(width=2, color="#ffffff"),
+                ),
+            )
+        )
+
+    fig.update_layout(
+        title=f"🔁 Iterator Rota Gezgini — {policy_name}",
+        height=470,
     )
     return fig

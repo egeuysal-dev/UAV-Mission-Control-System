@@ -37,8 +37,14 @@ from src.patterns.builder import (
     UAVPlatform,
 )
 from src.patterns.command import MissionCommandInvoker
+from src.patterns.composite import UAVSquadronComposite, build_default_uav_fleet
 from src.patterns.decorator import TelemetryChannel, build_telemetry_chain
 from src.patterns.factory import AirspaceThreat, ThreatFactoryRegistry
+from src.patterns.iterator import (
+    FleetCollection,
+    RouteWaypointCollection,
+    ThreatCollection,
+)
 from src.patterns.state import FlightController, PreflightIdleState
 from src.patterns.strategy import (
     LoiteringSearchStrategy,
@@ -64,6 +70,7 @@ class MissionSimulator:
     navigation_system: NavigationSystem = field(init=False)
     threat_registry: ThreatFactoryRegistry = field(init=False)
     command_invoker: MissionCommandInvoker = field(init=False)
+    fleet_root: UAVSquadronComposite = field(init=False)
     dynamic_threats: List[AirspaceThreat] = field(default_factory=list)
     decorator_layers: List[str] = field(
         default_factory=lambda: [
@@ -129,6 +136,9 @@ class MissionSimulator:
         # 6. Factory Method & 7. Command: Tehdit fabrikası kayıt defteri ve komut kuyruğu
         self.threat_registry = ThreatFactoryRegistry()
         self.command_invoker = MissionCommandInvoker()
+
+        # 8. Composite & 9. Iterator: Varsayılan 3 seviyeli İHA Filosu ağacı
+        self.fleet_root = build_default_uav_fleet()
 
     @staticmethod
     def _compute_bearing_deg(p1: Point2D, p2: Point2D) -> float:
@@ -746,3 +756,23 @@ class MissionSimulator:
             return 0.0
         extra = sum(t.rf_jamming_db for t in self.dynamic_threats if t.threat_type == "EW_JAMMER")
         return round(min(30.0, extra), 1)
+
+    def reset_fleet(self) -> UAVSquadronComposite:
+        """Composite İHA Filosu ağacını varsayılan 3 seviyeli başlangıç yapısına sıfırlar."""
+        self.fleet_root = build_default_uav_fleet()
+        return self.fleet_root
+
+    def get_fleet_collection(self) -> FleetCollection:
+        """Composite filo ağacı üzerinde çoklu Iterator üreten `FleetCollection` döndürür."""
+        return FleetCollection(self.fleet_root)
+
+    def get_waypoint_collection(self) -> RouteWaypointCollection:
+        """Aktif rota waypoint'leri üzerinde ileri/tersine Iterator üreten koleksiyonu döndürür."""
+        plan = self.last_route_plan or self.navigation_system.calculate_route(
+            self.start_point, self.destination_point, self.restricted_zones
+        )
+        return RouteWaypointCollection(plan)
+
+    def get_threat_collection(self) -> ThreatCollection:
+        """Dinamik tehditler üzerinde şiddet/mesafe öncelikli Iterator üreten koleksiyonu döndürür."""
+        return ThreatCollection(self.dynamic_threats, uav_position=self.uav_position)
