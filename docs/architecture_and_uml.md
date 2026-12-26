@@ -456,3 +456,128 @@ classDiagram
     MacroMissionCommand o-- MissionCommand : composes
     MissionCommandInvoker o-- MissionCommand : queues & undoes
 ```
+
+---
+
+### 4.8. Composite Kalıbı (Yapısal)
+
+```mermaid
+classDiagram
+    class FleetComponent {
+        <<abstract>>
+        +str node_id
+        +str name
+        +str role
+        +bool is_composite*
+        +get_unit_count()* int
+        +get_total_weight_kg()* float
+        +get_total_fuel_kg()* float
+        +get_total_sensor_power_watts()* float
+        +issue_fleet_order(order_text: str)* list~str~
+        +to_tree_dict()* dict
+        +to_flat_rows()* list~dict~
+    }
+
+    class UAVUnitLeaf {
+        -UAVPlatform _platform
+        +get_unit_count() int
+        +get_total_weight_kg() float
+        +get_total_fuel_kg() float
+        +issue_fleet_order(order_text: str) list~str~
+    }
+
+    class UAVSquadronComposite {
+        -list~FleetComponent~ _children
+        -list~FleetOrderRecord~ _order_history
+        +add(component: FleetComponent) None
+        +remove(target_node_id: str) bool
+        +find_by_id(target_node_id: str) FleetComponent
+        +get_unit_count() int
+        +get_total_weight_kg() float
+        +issue_fleet_order(order_text: str) list~str~
+    }
+
+    FleetComponent <|-- UAVUnitLeaf
+    FleetComponent <|-- UAVSquadronComposite
+    UAVSquadronComposite o-- FleetComponent : children (1..N)
+    UAVUnitLeaf --> UAVPlatform : wraps
+```
+
+---
+
+### 4.9. Iterator Kalıbı (Davranışsal)
+
+```mermaid
+classDiagram
+    class MissionIterator {
+        <<abstract>>
+        -list~T~ _items
+        -int _cursor
+        +has_next() bool
+        +next_item() T
+        +peek_current() T
+        +visited_items() list~T~
+        +reset() None
+    }
+
+    class MissionIterableCollection {
+        <<abstract>>
+        +available_modes()* list~str~
+        +create_iterator(mode: str)* MissionIterator
+    }
+
+    class DepthFirstFleetIterator {
+        +next_item() FleetComponent
+    }
+
+    class BreadthFirstFleetIterator {
+        +next_item() FleetComponent
+    }
+
+    class MissionTypeFilterIterator {
+        +next_item() FleetComponent
+    }
+
+    class SequentialWaypointIterator {
+        +next_item() Point2D
+    }
+
+    class ReverseReturnWaypointIterator {
+        +next_item() Point2D
+    }
+
+    class PriorityThreatIterator {
+        +next_item() AirspaceThreat
+    }
+
+    class FleetCollection {
+        -FleetComponent _root
+        +create_iterator(mode: str) MissionIterator
+    }
+
+    class RouteWaypointCollection {
+        -RoutePlan _route_plan
+        +create_iterator(mode: str) MissionIterator
+    }
+
+    class ThreatCollection {
+        -list~AirspaceThreat~ _threats
+        +create_iterator(mode: str) MissionIterator
+    }
+
+    MissionIterator <|-- DepthFirstFleetIterator
+    MissionIterator <|-- BreadthFirstFleetIterator
+    MissionIterator <|-- MissionTypeFilterIterator
+    MissionIterator <|-- SequentialWaypointIterator
+    MissionIterator <|-- ReverseReturnWaypointIterator
+    MissionIterator <|-- PriorityThreatIterator
+    MissionIterableCollection <|-- FleetCollection
+    MissionIterableCollection <|-- RouteWaypointCollection
+    MissionIterableCollection <|-- ThreatCollection
+    FleetCollection ..> DepthFirstFleetIterator : creates (DFS)
+    FleetCollection ..> BreadthFirstFleetIterator : creates (BFS)
+    FleetCollection ..> MissionTypeFilterIterator : creates (Filter)
+    RouteWaypointCollection ..> SequentialWaypointIterator : creates
+    RouteWaypointCollection ..> ReverseReturnWaypointIterator : creates
+    ThreatCollection ..> PriorityThreatIterator : creates
+```

@@ -18,8 +18,11 @@ from ui.pages.design_patterns_page import (
 from ui.components.charts import (
     create_altitude_profile_chart,
     create_avionics_gauges_chart,
+    create_fleet_hierarchy_sunburst_chart,
+    create_fleet_squadron_comparison_chart,
     create_flight_dynamics_chart,
     create_flir_thermal_view_chart,
+    create_iterator_cursor_map_chart,
     create_rf_spectrum_chart,
     create_route_map_2d_chart,
     create_route_map_3d_chart,
@@ -315,24 +318,55 @@ def test_state_machine_graph_tactical_scenarios_and_report_exports() -> None:
 
 def test_mermaid_uml_extractor_and_live_pattern_inspector() -> None:
     """
-    Öneri H + Seçenek A: `docs/architecture_and_uml.md` içindeki tüm 8 Mermaid UML
+    Öneri H + 9 GoF Kalıbı: `docs/architecture_and_uml.md` içindeki tüm 10 Mermaid UML
     diyagramının ayrıştırıldığını (`extract_mermaid_blocks`) ve Canlı Kalıp Nesne
-    Denetçisinin (`build_live_pattern_inspection`) 7 GoF kalıbı için çalışma zamanı
+    Denetçisinin (`build_live_pattern_inspection`) 9 GoF kalıbı için çalışma zamanı
     sınıflarını doğru raporladığını doğrular.
     """
     doc_path = Path(__file__).resolve().parents[1] / "docs" / "architecture_and_uml.md"
     blocks = extract_mermaid_blocks(doc_path.read_text(encoding="utf-8"))
-    assert len(blocks) == 8
+    assert len(blocks) == 10
     assert any("classDiagram" in code for _, code in blocks)
     assert any("flowchart" in code for _, code in blocks)
 
     sim = MissionSimulator()
     sim.run_tactical_scenario("STRIKE_RADAR_EVASION")
     inspection = build_live_pattern_inspection(sim)
-    assert len(inspection) == 7
+    assert len(inspection) == 9
     assert "StrikeUAVBuilder" in inspection[0]["active_concrete_class"]
     assert "StanagRadarAdapter" in inspection[1]["active_concrete_class"]
     assert "BaseRadioChannel" in inspection[2]["active_concrete_class"]
     assert "RadarEvasionStrategy" in inspection[4]["active_concrete_class"]
     assert "SamRadarFactory" in inspection[5]["active_concrete_class"]
     assert "MissionCommandInvoker" in inspection[6]["context_or_product"]
+    assert "UAVSquadronComposite" in inspection[7]["context_or_product"]
+    assert "FleetCollection" in inspection[8]["context_or_product"]
+
+
+def test_composite_fleet_and_iterator_cursor_charts() -> None:
+    """
+    Composite Sunburst/Karşılaştırma grafikleri ile Iterator rota imleç haritasının
+    geçerli Plotly Figure nesneleri ürettiğini doğrular.
+    """
+    sim = MissionSimulator()
+
+    fig_sun = create_fleet_hierarchy_sunburst_chart(sim.fleet_root, metric="weight_kg")
+    assert isinstance(fig_sun, go.Figure)
+    assert len(fig_sun.data) == 1
+
+    fig_bar = create_fleet_squadron_comparison_chart(sim.fleet_root)
+    assert isinstance(fig_bar, go.Figure)
+    assert len(fig_bar.data) == 3
+
+    wp_iter = sim.get_waypoint_collection().create_iterator("REVERSE_RTB")
+    first_wp = wp_iter.next_item()
+    assert sim.last_route_plan is not None
+    fig_cursor = create_iterator_cursor_map_chart(
+        route_plan=sim.last_route_plan,
+        restricted_zones=sim.restricted_zones,
+        visited_waypoints=wp_iter.visited_items(),
+        current_waypoint=first_wp,
+        policy_name=wp_iter.policy_name,
+    )
+    assert isinstance(fig_cursor, go.Figure)
+    assert len(fig_cursor.data) >= 5

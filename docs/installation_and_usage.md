@@ -100,7 +100,9 @@ Uygulama açıldığında tüm ekranların en üstünde sabit bir **Üst Aviyoni
 | **6. 🧭 Navigation** | **Strategy** (Davranışsal) | `ShortestPathStrategy`, `RadarEvasionStrategy` ve `LoiteringSearchStrategy` algoritmalarının başlangıç/hedef koordinatları ve kısıtlı bölge yarıçaplarına göre **2B Harita**, **3B Yörünge & Radar Kubbeleri** ve **Dikey İrtifa Kesiti (VSD)** sekmelerinde karşılaştırılması. |
 | **7. 🏭 Threat Factory** | **Factory Method** (Yaratımsal) | `SamRadarFactory`, `EwJammerFactory` ve `WeatherHazardFactory` üzerinden 2B/3B haritaya dinamik tehdit/fırtına üretimi, polimorfik etki analizi ve RF spektruma canlı EW karıştırma enjeksiyonu. |
 | **8. 📜 Command Queue** | **Command** (Davranışsal) | FIFO görev komut kuyruğu, atomik geri almalı `MacroMissionCommand` dizileri, canlı **↩️ Geri Al (Undo) / ↪️ Yinele (Redo)** harita geri sarma ve zaman damgalı denetim kaydı (Audit Log). |
-| **9. 📐 Design Patterns** | Tüm 7 GoF Kalıbı + UML | Bellekte çalışan gerçek Python nesnelerini ve bellek adreslerini (`id`) gösteren **Canlı Kalıp Nesne Denetçisi**, 8 etkileşimli **Görsel Mermaid SVG UML Diyagramı** ve tam mimari dokümantasyon. |
+| **9. 🌳 Fleet Hierarchy** | **Composite** (Yapısal) | Hiyerarşik İHA Filo / Sürü ağacı (`UAVSquadronComposite` ➡️ `UAVUnitLeaf`), dinamik İHA/kol ekleme-çıkarma, **Plotly Sunburst** özyinelemeli metrik dağılımı ve tek tip toplu emir yayınlama. |
+| **10. 🔁 Mission Iterator** | **Iterator** (Davranışsal) | Filo ağacı (DFS, BFS, RECON/STRIKE filtreli), rota dönüş noktaları (İleri / Tersine RTB imleç haritası) ve öncelikli tehdit gezginleri (`next_item()`, `reset()`). |
+| **11. 📐 Design Patterns** | Tüm 9 GoF Kalıbı + UML | Bellekte çalışan gerçek Python nesnelerini ve bellek adreslerini (`id`) gösteren **Canlı Kalıp Nesne Denetçisi**, 10 etkileşimli **Görsel Mermaid SVG UML Diyagramı** ve tam mimari dokümantasyon. |
 
 ---
 

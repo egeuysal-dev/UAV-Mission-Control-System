@@ -47,9 +47,9 @@ Bu doküman; projedeki **50 otomatik birim ve entegrasyon testinin** nasıl çal
 | Metrik | Değer |
 |---|---|
 | **Test Çalıştırma Ortamı** | Windows (`win32`), Python `3.14.1`, `pytest 9.2.0` |
-| **Toplam Test Dosyası** | `9` dosya ([`tests/`](../tests/)) |
-| **Toplam Otomatik Test** | **`58` test** |
-| **Başarılı (PASSED)** | **`58` (%100)** |
+| **Toplam Test Dosyası** | `11` dosya ([`tests/`](../tests/)) |
+| **Toplam Otomatik Test** | **`69` test** |
+| **Başarılı (PASSED)** | **`69` (%100)** |
 | **Başarısız (FAILED)** | `0` |
 | **Ortalama Çalışma Süresi** | `~2.1 – 3.5 saniye` |
 
@@ -150,6 +150,25 @@ Bu doküman; projedeki **50 otomatik birim ve entegrasyon testinin** nasıl çal
 | 56 | `test_advance_route_and_deploy_threat_commands_undo_cleanly` | Rota ilerletme ve Factory tehdit ekleme komutlarının geri sarılması (Command + Factory entegrasyonu) |
 | 57 | `test_macro_mission_command_executes_and_rolls_back_atomically` | `MacroMissionCommand` çoklu yürütme, tek adımda geri alma ve hatalı ara adımda atomik rollback |
 | 58 | `test_empty_undo_or_redo_raises_command_execution_error` | Boş Undo/Redo yığınlarında `CommandExecutionError` fırlatıldığı |
+
+### 3.10. Composite Kalıbı Testleri — [`tests/test_composite.py`](../tests/test_composite.py) (4 Test)
+| # | Test Fonksiyonu | Doğrulanan Davranış |
+|---|---|---|
+| 59 | `test_default_fleet_recursive_aggregations_match_leaf_sums` | 3 seviyeli filo ağacında özyinelemeli ağırlık, yakıt, sensör gücü ve birim sayısı toplamları |
+| 60 | `test_uniform_order_propagation_on_leaf_and_composite` | Tekil `UAVUnitLeaf` ile `UAVSquadronComposite` üzerinde aynı `issue_fleet_order()` arayüzü |
+| 61 | `test_dynamic_add_remove_and_flat_tree_export` | Dinamik İHA/kol ekleme, çıkarma, `to_flat_rows()` ve `to_tree_dict()` dönüşümleri |
+| 62 | `test_composite_prevents_cycles_and_duplicate_ids` | Döngüsel hiyerarşi ve yinelenen kimlik eklemesinin `FleetManagementError` ile engellendiği |
+
+### 3.11. Iterator Kalıbı Testleri — [`tests/test_iterator.py`](../tests/test_iterator.py) (6 Test) & Filo/İmleç Grafik Testi (1 Test)
+| # | Test Fonksiyonu | Doğrulanan Davranış |
+|---|---|---|
+| 63 | `test_fleet_dfs_and_bfs_iterators_produce_distinct_traversal_orders` | Composite filo ağacında DFS vs. BFS ziyaret sıralarının doğruluğu |
+| 64 | `test_fleet_mission_type_filter_iterator_yields_matching_leaves_only` | `RECON_ONLY`, `STRIKE_ONLY` ve `LEAVES_ONLY` yaprak filtreleme |
+| 65 | `test_iterator_cursor_has_next_reset_and_stop_iteration` | `has_next()`, `next_item()`, `peek_current()`, `reset()` ve `StopIteration` sözleşmesi |
+| 66 | `test_route_waypoint_forward_and_reverse_rtb_iterators` | İleri (`FORWARD`) ve tersine eve dönüş (`REVERSE_RTB`) rota gezgini |
+| 67 | `test_priority_and_nearest_threat_iterators` | Şiddet (`KRİTİK -> ORTA`) ve İHA'ya en yakın mesafe öncelikli tehdit gezintisi |
+| 68 | `test_invalid_iterator_modes_raise_value_error` | Geçersiz gezinti modu için `ValueError` doğrulaması |
+| 69 | `test_composite_fleet_and_iterator_cursor_charts` | Composite Sunburst/Karşılaştırma ve Iterator rota imleç haritası Plotly figür doğrulaması |
 
 ---
 

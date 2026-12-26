@@ -68,6 +68,20 @@ def get_architecture_overview() -> List[Dict[str, str]]:
             "classes": "MissionCommand, FlightPhaseCommand, SwitchStrategyCommand, ToggleTelemetryLayerCommand, AdvanceRouteCommand, DeployThreatCommand, MacroMissionCommand, MissionCommandInvoker",
             "status": "Tamamlandı (Genişletme — Seçenek A)",
         },
+        {
+            "pattern": "8. Composite",
+            "category": "Yapısal (Structural)",
+            "module": "src.patterns.composite",
+            "classes": "FleetComponent, UAVUnitLeaf, UAVSquadronComposite",
+            "status": "Tamamlandı (Genişletme — Filo Ağacı)",
+        },
+        {
+            "pattern": "9. Iterator",
+            "category": "Davranışsal (Behavioral)",
+            "module": "src.patterns.iterator",
+            "classes": "MissionIterator, MissionIterableCollection, DepthFirstFleetIterator, BreadthFirstFleetIterator, MissionTypeFilterIterator, SequentialWaypointIterator, ReverseReturnWaypointIterator, PriorityThreatIterator",
+            "status": "Tamamlandı (Genişletme — Çoklu Gezgin)",
+        },
     ]
 
 
@@ -85,6 +99,8 @@ def extract_mermaid_blocks(markdown_text: str) -> List[Tuple[str, str]]:
         "5. Strategy (UML)",
         "6. Factory Method (UML)",
         "7. Command (UML)",
+        "8. Composite (UML)",
+        "9. Iterator (UML)",
     ]
     matches = re.findall(r"```mermaid\s*(.*?)```", markdown_text, flags=re.DOTALL)
     result: List[Tuple[str, str]] = []
@@ -188,6 +204,26 @@ def build_live_pattern_inspection(sim: MissionSimulator) -> List[Dict[str, Any]]
                 f"Undo: {len(sim.command_invoker.undo_stack)} | "
                 f"Redo: {len(sim.command_invoker.redo_stack)} | "
                 f"Denetim Kaydı: {len(sim.command_invoker.audit_log)}"
+            ),
+        },
+        {
+            "pattern": "8. Composite (Yapısal)",
+            "context_or_product": f"{type(sim.fleet_root).__name__} @ {hex(id(sim.fleet_root))}",
+            "active_concrete_class": f"Kök: {sim.fleet_root.node_id} ({sim.fleet_root.name}) -> {len(sim.fleet_root.get_children())} Alt Grup",
+            "runtime_state": (
+                f"Toplam İHA: {sim.fleet_root.get_unit_count()} | "
+                f"Toplam Ağırlık: {sim.fleet_root.get_total_weight_kg():.1f} kg | "
+                f"Toplam Yakıt: {sim.fleet_root.get_total_fuel_kg():.1f} kg"
+            ),
+        },
+        {
+            "pattern": "9. Iterator (Davranışsal)",
+            "context_or_product": f"{type(sim.get_fleet_collection()).__name__} / RouteWaypointCollection / ThreatCollection",
+            "active_concrete_class": "DepthFirstFleetIterator (DFS), BreadthFirstFleetIterator (BFS), MissionTypeFilterIterator, PriorityThreatIterator",
+            "runtime_state": (
+                f"Filo Düğümü: {len(sim.fleet_root.to_flat_rows())} | "
+                f"Rota Waypoint: {len(sim.last_route_plan.waypoints) if sim.last_route_plan else 0} | "
+                f"Dinamik Tehdit: {len(sim.dynamic_threats)}"
             ),
         },
     ]

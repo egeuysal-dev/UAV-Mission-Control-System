@@ -17,6 +17,8 @@ Nesne yönelimli programlama (OOP) prensiplerine, **SOLID** ilkelerine ve beş t
 | **Strategy** | Davranışsal (Behavioral) | 2B/3B sentetik hava sahasında en kısa yol, kısıtlı bölgelerden kaçınma ve bölge tarama (loitering) algoritmaları arasında dinamik geçiş | `NavigationSystem`, `RoutePlanningStrategy`, `ShortestPathStrategy`, `RadarEvasionStrategy`, `LoiteringSearchStrategy` |
 | **Factory Method** | Yaratımsal (Creational) | Görev sahasına çalışma zamanında dinamik tehdit ve hava olayı varlıklarının (SAM Radar, EW Karıştırıcı, Fırtına Hücresi) soyut fabrika üzerinden üretilmesi | `AirspaceThreat`, `SamRadarThreat`, `EwJammerThreat`, `WeatherStormCell`, `AirspaceThreatFactory`, `SamRadarFactory`, `EwJammerFactory`, `WeatherHazardFactory`, `ThreatFactoryRegistry` |
 | **Command** | Davranışsal (Behavioral) | Operatör görev adımlarının kuyruğa (FIFO) alınması, atomik makro görev dizilerinin oluşturulması, denetim kaydı ve tam Geri Al / Yinele (Undo / Redo) | `MissionCommand`, `FlightPhaseCommand`, `SwitchStrategyCommand`, `ToggleTelemetryLayerCommand`, `AdvanceRouteCommand`, `DeployThreatCommand`, `MacroMissionCommand`, `MissionCommandInvoker` |
+| **Composite** | Yapısal (Structural) | Tekil İHA birimleri ile alt kol ve filoların parça-bütün ağaç hiyerarşisinde özyinelemeli ağırlık/yakıt hesabı ve tek tip toplu emir dağıtımıyla yönetilmesi | `FleetComponent`, `UAVUnitLeaf`, `UAVSquadronComposite` |
+| **Iterator** | Davranışsal (Behavioral) | Filo ağacı (DFS, BFS, görev tipi filtreli), rota dönüş noktaları (ileri/tersine RTB) ve öncelikli tehdit koleksiyonları üzerinde iç yapıyı gizleyerek adım adım gezinti | `MissionIterator`, `MissionIterableCollection`, `DepthFirstFleetIterator`, `BreadthFirstFleetIterator`, `MissionTypeFilterIterator`, `SequentialWaypointIterator`, `ReverseReturnWaypointIterator`, `PriorityThreatIterator` |
 
 ---
 
@@ -47,14 +49,16 @@ uav-mission-control/
 │   │   ├── state/                  # State tasarım kalıbı
 │   │   ├── strategy/               # Strategy tasarım kalıbı
 │   │   ├── factory/                # Factory Method tasarım kalıbı (Dinamik Tehditler)
-│   │   └── command/                # Command tasarım kalıbı (Kuyruk, Makro, Undo/Redo)
+│   │   ├── command/                # Command tasarım kalıbı (Kuyruk, Makro, Undo/Redo)
+│   │   ├── composite/              # Composite tasarım kalıbı (Hiyerarşik İHA Filosu)
+│   │   └── iterator/               # Iterator tasarım kalıbı (DFS/BFS/Rota/Tehdit Gezgini)
 │   ├── simulation/                 # Merkezi MissionSimulator orkestratörü
 │   ├── services/                   # Uygulama servis katmanı
 │   └── utils/                      # Merkezi MissionEventLogger
 ├── ui/
-│   ├── pages/                      # 9 etkileşimli Streamlit simülasyon ekranı
+│   ├── pages/                      # 11 etkileşimli Streamlit simülasyon ekranı
 │   └── components/                 # Koyu tema, HUD şeridi ve Plotly grafik oluşturucuları
-├── tests/                          # 58 otomatik pytest birim ve entegrasyon testi
+├── tests/                          # 69 otomatik pytest birim ve entegrasyon testi
 └── docs/
     ├── architecture_and_uml.md     # Mimari analiz ve Mermaid UML diyagramları
     ├── installation_and_usage.md   # Detaylı kurulum, çalıştırma ve kullanım kılavuzu
