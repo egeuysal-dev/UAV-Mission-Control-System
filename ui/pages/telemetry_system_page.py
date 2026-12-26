@@ -7,11 +7,7 @@ from __future__ import annotations
 import streamlit as st
 
 from src.models.telemetry_models import TelemetryMessage, TelemetryProcessingError
-from src.patterns.decorator import (
-    DECORATOR_REGISTRY,
-    build_telemetry_chain,
-    remove_decorator_layer,
-)
+from src.patterns.decorator import DECORATOR_REGISTRY
 from src.simulation.mission_simulator import MissionSimulator
 from ui.components.charts import (
     create_rf_spectrum_chart,
@@ -75,16 +71,14 @@ def render_telemetry_system_page(sim: MissionSimulator) -> None:
             value="NOMINAL_FLIGHT_TELEMETRY_PACKET_STREAM_ACTIVE",
         )
 
-        sim.decorator_layers = list(selected_layers)
-        sim.frequency_band = freq_band
-        sim.simulate_interference = sim_interference
+        sim.set_decorator_layers(
+            layer_names=list(selected_layers),
+            frequency_band=freq_band,
+            simulate_interference=sim_interference,
+        )
 
-    # Kanalı inşa et ve mesajı gönder
-    channel = build_telemetry_chain(
-        layer_names=sim.decorator_layers,
-        frequency_band=sim.frequency_band,
-        simulate_interference=sim.simulate_interference,
-    )
+    # Canlı kalıcı Decorator zinciri üzerinden mesajı gönder
+    channel = sim.sync_telemetry_channel()
     sample_msg = TelemetryMessage(
         uav_id=sim.active_platform.model_name,
         flight_phase=sim.flight_controller.current_phase_name,
@@ -270,11 +264,8 @@ def render_telemetry_system_page(sim: MissionSimulator) -> None:
                 options=sim.decorator_layers,
             )
             if st.button(f"'{layer_to_drop}' Katmanını Zincirden Çıkar"):
-                stripped_channel = remove_decorator_layer(channel, layer_to_drop)
+                stripped_channel = sim.remove_decorator_layer_by_name(layer_to_drop)
                 st.info(f"Yeni Sarmalama Zinciri: `{stripped_channel.format_wrapping_chain()}`")
-                sim.decorator_layers = [
-                    l for l in sim.decorator_layers if l != layer_to_drop
-                ]
                 st.rerun()
         else:
             st.info("Şu anda yalnızca `BaseRadioChannel` aktif; çıkarılacak dekoratör katmanı yok.")

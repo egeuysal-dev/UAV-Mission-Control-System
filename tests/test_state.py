@@ -176,3 +176,29 @@ def test_transition_history_and_logger_integration() -> None:
 
     events = system_logger.get_events()
     assert any(ev.module == "State" and "TAKE_OFF" in ev.message for ev in events)
+
+
+def test_capture_and_restore_snapshot_encapsulation() -> None:
+    """
+    `FlightController.capture_snapshot()` ve `restore_snapshot()` metotlarının
+    özel alanlara doğrudan erişmeden tam durum geri yüklemesi yaptığını doğrular.
+    """
+    controller = FlightController()
+    controller.execute_command(FlightCommands.START_ENGINE_CHECKS)
+    controller.execute_command(FlightCommands.TAKE_OFF)
+    controller.execute_command(FlightCommands.CLIMB_TO_CRUISE)
+    snapshot = controller.capture_snapshot()
+
+    controller.execute_command(FlightCommands.ENTER_MISSION_ZONE)
+    controller.execute_command(FlightCommands.EXECUTE_SIM_TASK)
+    assert controller.current_phase_name == "COMBAT"
+    assert controller.completed_sim_tasks == 1
+
+    controller.restore_snapshot(snapshot)
+    assert controller.current_phase_name == "CRUISE"
+    assert controller.altitude_m == 6000.0
+    assert controller.completed_sim_tasks == 0
+    assert controller.preflight_checked is True
+
+    with pytest.raises(TypeError):
+        controller.restore_snapshot({"state": "INVALID_STATE"})

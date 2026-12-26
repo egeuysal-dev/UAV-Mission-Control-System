@@ -36,7 +36,15 @@ from src.patterns.builder import (
 )
 from src.patterns.command import MissionCommandInvoker
 from src.patterns.composite import UAVSquadronComposite, build_default_uav_fleet
-from src.patterns.decorator import TelemetryChannel, build_telemetry_chain
+from src.patterns.decorator import (
+    DECORATOR_REGISTRY,
+    AesEncryptionDecorator,
+    AntiJammingDecorator,
+    CompressionDecorator,
+    TelemetryChannel,
+    build_telemetry_chain,
+    remove_decorator_layer,
+)
 from src.patterns.factory import AirspaceThreat, ThreatFactoryRegistry
 from src.patterns.iterator import (
     FleetCollection,
@@ -69,6 +77,8 @@ class MissionSimulator:
     threat_registry: ThreatFactoryRegistry = field(init=False)
     command_invoker: MissionCommandInvoker = field(init=False)
     fleet_root: UAVSquadronComposite = field(init=False)
+    telemetry_channel: TelemetryChannel = field(init=False)
+    _telemetry_signature: Tuple[Tuple[str, ...], str, bool] = field(init=False, repr=False)
     dynamic_threats: List[AirspaceThreat] = field(default_factory=list)
     decorator_layers: List[str] = field(
         default_factory=lambda: [
@@ -128,7 +138,8 @@ class MissionSimulator:
         self.flight_trail = [self.uav_position]
         self._update_heading_from_route()
 
-        # 5. Decorator: İlk telemetri paketini oluştur
+        # 5. Decorator: Kalıcı canlı telemetri kanalını inşa et ve ilk paketi ilet
+        self.sync_telemetry_channel(force_rebuild=True)
         self.transmit_current_telemetry(status_note="INITIAL_SYSTEM_BOOT")
 
         # 6. Factory Method & 7. Command: Tehdit fabrikası kayıt defteri ve komut kuyruğu
@@ -278,13 +289,86 @@ class MissionSimulator:
         idx = int(((heading_deg + 22.5) % 360.0) // 45.0)
         return directions[idx]
 
+    def _current_telemetry_signature(self) -> Tuple[Tuple[str, ...], str, bool]:
+        return (tuple(self.decorator_layers), self.frequency_band, self.simulate_interference)
+
+    def sync_telemetry_channel(self, force_rebuild: bool = False) -> TelemetryChannel:
+        """
+        Kalıcı canlı `TelemetryChannel` Decorator zincirini döndürür.
+
+        Katman listesi, frekans bandı veya parazit bayrağı değişmedikçe bellekteki
+        mevcut sarmalanmış nesne zincirini (`self.telemetry_channel`) korur.
+        """
+        sig = self._current_telemetry_signature()
+        if (
+            force_rebuild
+            or not hasattr(self, "_telemetry_signature")
+            or self._telemetry_signature != sig
+        ):
+            self.telemetry_channel = build_telemetry_chain(
+                layer_names=self.decorator_layers,
+                frequency_band=self.frequency_band,
+                simulate_interference=self.simulate_interference,
+            )
+            self._telemetry_signature = sig
+        return self.telemetry_channel
+
+    def set_decorator_layers(
+        self,
+        layer_names: List[str],
+        frequency_band: Optional[str] = None,
+        simulate_interference: Optional[bool] = None,
+    ) -> TelemetryChannel:
+        """Telemetri katman listesini ve kanal ayarlarını güncelleyip canlı zinciri senkronize eder."""
+        self.decorator_layers = list(layer_names)
+        if frequency_band is not None:
+            self.frequency_band = frequency_band
+        if simulate_interference is not None:
+            self.simulate_interference = simulate_interference
+        return self.sync_telemetry_channel()
+
+    def add_decorator_layer(self, layer_name: str) -> TelemetryChannel:
+        """
+        Çalışma zamanında mevcut canlı `self.telemetry_channel` nesnesini
+        belirtilen yeni Decorator katmanıyla doğrudan sarmalar (dynamic wrapping).
+        """
+        channel = self.sync_telemetry_channel()
+        if layer_name in self.decorator_layers:
+            return channel
+        if layer_name not in DECORATOR_REGISTRY:
+            raise ValueError(f"Bilinmeyen telemetri dekoratörü: {layer_name}")
+
+        if layer_name == "CompressionDecorator":
+            channel = CompressionDecorator(channel)
+        elif layer_name == "AesEncryptionDecorator":
+            channel = AesEncryptionDecorator(channel)
+        elif layer_name == "AntiJammingDecorator":
+            channel = AntiJammingDecorator(
+                channel, simulate_interference=self.simulate_interference
+            )
+
+        self.decorator_layers = list(self.decorator_layers) + [layer_name]
+        self.telemetry_channel = channel
+        self._telemetry_signature = self._current_telemetry_signature()
+        return self.telemetry_channel
+
+    def remove_decorator_layer_by_name(self, layer_name: str) -> TelemetryChannel:
+        """
+        Mevcut canlı `self.telemetry_channel` nesne zincirinden belirtilen katmanı
+        `remove_decorator_layer()` ile iç nesneleri koruyarak çıkarır.
+        """
+        channel = self.sync_telemetry_channel()
+        if layer_name not in self.decorator_layers:
+            return channel
+
+        self.telemetry_channel = remove_decorator_layer(channel, layer_name)
+        self.decorator_layers = [l for l in self.decorator_layers if l != layer_name]
+        self._telemetry_signature = self._current_telemetry_signature()
+        return self.telemetry_channel
+
     def build_telemetry_channel(self) -> TelemetryChannel:
-        """Aktif dekoratör katman listesine göre TelemetryChannel nesnesi inşa eder."""
-        return build_telemetry_chain(
-            layer_names=self.decorator_layers,
-            frequency_band=self.frequency_band,
-            simulate_interference=self.simulate_interference,
-        )
+        """Aktif kalıcı `TelemetryChannel` Decorator zincirini döndürür."""
+        return self.sync_telemetry_channel()
 
     def transmit_current_telemetry(
         self,
@@ -292,7 +376,7 @@ class MissionSimulator:
     ) -> TelemetryPacketResult:
         """
         Aktif İHA platformu (Builder), uçuş fazı (State) ve rota (Strategy)
-        verilerinden bir `TelemetryMessage` oluşturup Decorator zincirinden geçirir.
+        verilerinden bir `TelemetryMessage` oluşturup canlı Decorator zincirinden geçirir.
         """
         msg = TelemetryMessage(
             uav_id=self.active_platform.model_name,
@@ -303,7 +387,7 @@ class MissionSimulator:
             fuel_remaining_kg=round(self.current_fuel_kg, 1),
             status_note=status_note,
         )
-        channel = self.build_telemetry_channel()
+        channel = self.sync_telemetry_channel()
         self.last_telemetry_packet = channel.transmit(msg.to_payload_string())
         return self.last_telemetry_packet
 

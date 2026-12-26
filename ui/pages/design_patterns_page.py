@@ -121,7 +121,7 @@ def build_live_pattern_inspection(sim: MissionSimulator) -> List[Dict[str, Any]]
     mc = sim.mission_computer
     fc = sim.flight_controller
     nav = sim.navigation_system
-    active_channel = sim.build_telemetry_channel()
+    active_channel = sim.sync_telemetry_channel()
 
     return [
         {

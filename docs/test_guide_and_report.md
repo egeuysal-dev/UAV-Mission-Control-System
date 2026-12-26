@@ -1,6 +1,6 @@
 # 🧪 İHA Görev ve Uçuş Kontrol Yazılımı — Test Rehberi ve Doğrulama Raporu
 
-Bu doküman; projedeki **50 otomatik birim ve entegrasyon testinin** nasıl çalıştırılacağını, hangi mimari kuralları doğruladığını, manuel kullanıcı arayüzü kabul test listesini ve mevcut doğrulama sonuçlarını içerir.
+Bu doküman; projedeki **74 otomatik birim ve entegrasyon testinin** nasıl çalıştırılacağını, hangi mimari kuralları doğruladığını, manuel kullanıcı arayüzü kabul test listesini ve mevcut doğrulama sonuçlarını içerir.
 
 ---
 
@@ -27,16 +27,22 @@ Bu doküman; projedeki **50 otomatik birim ve entegrasyon testinin** nasıl çal
 # 3. Decorator Kalıbı Testleri (7 test)
 .\.venv\Scripts\python.exe -m pytest tests/test_decorator.py -v
 
-# 4. State Kalıbı Testleri (6 test)
+# 4. State Kalıbı Testleri (7 test)
 .\.venv\Scripts\python.exe -m pytest tests/test_state.py -v
 
 # 5. Strategy Kalıbı Testleri (5 test)
 .\.venv\Scripts\python.exe -m pytest tests/test_strategy.py -v
 
-# 6. Simülasyon Orkestratörü, Grafik ve UI Testleri (11 test)
+# 6. Factory Method, Command, Composite & Iterator Testleri (18 test)
+.\.venv\Scripts\python.exe -m pytest tests/test_factory.py tests/test_command.py tests/test_composite.py tests/test_iterator.py -v
+
+# 7. Uygulama Servis Katmanı Testleri (3 test)
+.\.venv\Scripts\python.exe -m pytest tests/test_services.py -v
+
+# 8. Simülasyon Orkestratörü, Grafik ve UI Testleri (13 test)
 .\.venv\Scripts\python.exe -m pytest tests/test_ui_and_simulator.py -v
 
-# 7. Çekirdek ve Duman (Smoke) Testleri (4 test)
+# 9. Çekirdek ve Duman (Smoke) Testleri (4 test)
 .\.venv\Scripts\python.exe -m pytest tests/test_smoke.py -v
 ```
 
@@ -47,15 +53,15 @@ Bu doküman; projedeki **50 otomatik birim ve entegrasyon testinin** nasıl çal
 | Metrik | Değer |
 |---|---|
 | **Test Çalıştırma Ortamı** | Windows (`win32`), Python `3.14.1`, `pytest 9.2.0` |
-| **Toplam Test Dosyası** | `11` dosya ([`tests/`](../tests/)) |
-| **Toplam Otomatik Test** | **`69` test** |
-| **Başarılı (PASSED)** | **`69` (%100)** |
+| **Toplam Test Dosyası** | `12` dosya ([`tests/`](../tests/)) |
+| **Toplam Otomatik Test** | **`74` test** |
+| **Başarılı (PASSED)** | **`74` (%100)** |
 | **Başarısız (FAILED)** | `0` |
 | **Ortalama Çalışma Süresi** | `~2.1 – 3.5 saniye` |
 
 ---
 
-## 3. Otomatik Test Kapsam Matrisi (50 Test)
+## 3. Otomatik Test Kapsam Matrisi (74 Test)
 
 ### 3.1. Çekirdek ve Duman Testleri — [`tests/test_smoke.py`](../tests/test_smoke.py) (4 Test)
 | # | Test Fonksiyonu | Doğrulanan Davranış |
@@ -169,6 +175,15 @@ Bu doküman; projedeki **50 otomatik birim ve entegrasyon testinin** nasıl çal
 | 67 | `test_priority_and_nearest_threat_iterators` | Şiddet (`KRİTİK -> ORTA`) ve İHA'ya en yakın mesafe öncelikli tehdit gezintisi |
 | 68 | `test_invalid_iterator_modes_raise_value_error` | Geçersiz gezinti modu için `ValueError` doğrulaması |
 | 69 | `test_composite_fleet_and_iterator_cursor_charts` | Composite Sunburst/Karşılaştırma ve Iterator rota imleç haritası Plotly figür doğrulaması |
+
+### 3.12. Uygulama Servisleri & GoF Kapsülleme / Canlı Zincir Testleri — [`tests/test_services.py`](../tests/test_services.py), [`tests/test_state.py`](../tests/test_state.py), [`tests/test_ui_and_simulator.py`](../tests/test_ui_and_simulator.py) (5 Test)
+| # | Test Fonksiyonu | Doğrulanan Davranış |
+|---|---|---|
+| 70 | `test_uav_performance_service_computes_flight_envelope_and_radar_scores` | `UAVPerformanceService` uçuş zarfı (menzil, dayanım, tırmanma) ve 5 eksenli yetenek skoru hesabı |
+| 71 | `test_mission_scenario_service_executes_all_scenarios_and_rejects_unknown` | `MissionScenarioService` ile 3 hazır taktik senaryonun yürütülmesi ve geçersiz anahtarın reddedilmesi |
+| 72 | `test_mission_report_service_exports_full_aar_and_csv` | `MissionReportService` tam JSON Görev Sonu Raporu (AAR) ve CSV olay günlüğü dışa aktarımı |
+| 73 | `test_capture_and_restore_snapshot_encapsulation` | `FlightController.capture_snapshot()` ve `restore_snapshot()` ile özel alanlara erişmeden durum geri yükleme |
+| 74 | `test_persistent_live_decorator_chain_identity_and_dynamic_wrapping` | `MissionSimulator.telemetry_channel` kalıcılığı ve çalışma zamanında canlı katman sarma/çıkarma |
 
 ---
 

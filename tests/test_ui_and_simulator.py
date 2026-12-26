@@ -370,3 +370,31 @@ def test_composite_fleet_and_iterator_cursor_charts() -> None:
     )
     assert isinstance(fig_cursor, go.Figure)
     assert len(fig_cursor.data) >= 5
+
+
+def test_persistent_live_decorator_chain_identity_and_dynamic_wrapping() -> None:
+    """
+    `MissionSimulator.telemetry_channel` nesnesinin tick'ler arasında bellekte
+    kalıcı olduğunu ve `add_decorator_layer()` / `remove_decorator_layer_by_name()`
+    ile çalışma zamanında gerçek nesne sarmalama/çıkarma yapıldığını doğrular.
+    """
+    sim = MissionSimulator()
+    initial_channel_id = id(sim.telemetry_channel)
+
+    sim.transmit_current_telemetry("TICK_PERSISTENCE_CHECK")
+    assert id(sim.telemetry_channel) == initial_channel_id
+
+    # Katman çıkarıldığında iç sarmalayıcı korunmalı ve zincir küçülmeli
+    sim.remove_decorator_layer_by_name("AntiJammingDecorator")
+    assert "AntiJammingDecorator" not in sim.decorator_layers
+    assert "AntiJammingDecorator" not in sim.telemetry_channel.format_wrapping_chain()
+    mid_channel = sim.telemetry_channel
+
+    # Yeni katman eklendiğinde mevcut canlı nesneyi doğrudan sarmalamalı
+    sim.add_decorator_layer("AntiJammingDecorator")
+    assert sim.telemetry_channel.wrapped_channel is mid_channel
+    assert "AntiJammingDecorator" in sim.decorator_layers
+
+    # Canlı kalıp denetçisi gerçek sim.telemetry_channel adresini göstermeli
+    inspection = build_live_pattern_inspection(sim)
+    assert hex(id(sim.telemetry_channel)) in inspection[2]["context_or_product"]

@@ -1,6 +1,6 @@
 # 🛸 İHA Görev ve Uçuş Kontrol Yazılımı (UAV Mission & Flight Control)
 
-Nesne yönelimli programlama (OOP) prensiplerine, **SOLID** ilkelerine ve beş temel **Gang of Four (GoF)** tasarım kalıbına dayanan, modüler ve etkileşimli **İHA Görev ve Uçuş Kontrol Simülasyon Yazılımı**.
+Nesne yönelimli programlama (OOP) prensiplerine, **SOLID** ilkelerine ve **9 Gang of Four (GoF)** tasarım kalıbına dayanan, modüler ve etkileşimli **İHA Görev ve Uçuş Kontrol Simülasyon Yazılımı**.
 
 > **Not:** Bu proje tamamen eğitim ve yazılım mimarisi simülasyonu amaçlıdır. Gerçek uçuş kontrolü, gerçek sensör bağlantıları veya fiziksel silah sistemleri kullanılmaz; tüm veriler sentetik olarak üretilir.
 
@@ -42,27 +42,29 @@ uav-mission-control/
 ├── .streamlit/config.toml          # Koyu tema ve sunucu ayarları
 ├── src/
 │   ├── models/                     # Tip güvenli veri modelleri (dataclasses)
-│   ├── patterns/
-│   │   ├── builder/                # Builder tasarım kalıbı
-│   │   ├── adapter/                # Adapter tasarım kalıbı
-│   │   ├── decorator/              # Decorator tasarım kalıbı
-│   │   ├── state/                  # State tasarım kalıbı
-│   │   ├── strategy/               # Strategy tasarım kalıbı
-│   │   ├── factory/                # Factory Method tasarım kalıbı (Dinamik Tehditler)
-│   │   ├── command/                # Command tasarım kalıbı (Kuyruk, Makro, Undo/Redo)
-│   │   ├── composite/              # Composite tasarım kalıbı (Hiyerarşik İHA Filosu)
-│   │   └── iterator/               # Iterator tasarım kalıbı (DFS/BFS/Rota/Tehdit Gezgini)
+│   ├── patterns/                   # Her GoF kalıbı kendi rol modüllerine ayrılmış 9 alt paket
+│   │   ├── builder/                # platform.py, builders.py, director.py
+│   │   ├── adapter/                # adaptees.py, adapters.py, mission_computer.py
+│   │   ├── decorator/              # base_channel.py, layers.py, pipeline.py
+│   │   ├── state/                  # base_state.py, concrete_states.py, flight_controller.py
+│   │   ├── strategy/               # base_strategy.py, concrete_strategies.py, navigation_system.py
+│   │   ├── factory/                # threats.py, factories.py
+│   │   ├── command/                # base_command.py, mission_commands.py, invoker.py
+│   │   ├── composite/              # base_component.py, fleet_nodes.py, presets.py
+│   │   └── iterator/               # base.py, fleet_iterators.py, mission_iterators.py
+│   ├── services/                   # Uygulama servis katmanı (performance, scenario, report)
 │   ├── simulation/                 # Merkezi MissionSimulator orkestratörü
-│   ├── services/                   # Uygulama servis katmanı
 │   └── utils/                      # Merkezi MissionEventLogger
 ├── ui/
 │   ├── pages/                      # 11 etkileşimli Streamlit simülasyon ekranı
-│   └── components/                 # Koyu tema, HUD şeridi ve Plotly grafik oluşturucuları
-├── tests/                          # 69 otomatik pytest birim ve entegrasyon testi
+│   └── components/
+│       ├── theme.py                # Koyu aviyonik tema ve üst HUD şeridi
+│       └── charts/                 # 8 odaklanmış Plotly grafik modülü (avionics, uav, sensor, telemetry, map_2d, map_3d, fleet)
+├── tests/                          # 74 otomatik pytest birim ve entegrasyon testi
 └── docs/
-    ├── architecture_and_uml.md     # Mimari analiz ve Mermaid UML diyagramları
+    ├── architecture_and_uml.md     # Mimari analiz ve 10 Mermaid UML diyagramı
     ├── installation_and_usage.md   # Detaylı kurulum, çalıştırma ve kullanım kılavuzu
-    └── test_guide_and_report.md    # Test rehberi, 50 testlik kapsam matrisi ve kabul listesi
+    └── test_guide_and_report.md    # Test rehberi, 74 testlik kapsam matrisi ve kabul listesi
 ```
 
 ---
@@ -74,7 +76,7 @@ uav-mission-control/
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 2. Tüm otomatik testleri çalıştır (50 passed)
+# 2. Tüm otomatik testleri çalıştır (74 passed)
 .\.venv\Scripts\python.exe -m pytest -v
 
 # 3. Web simülasyon arayüzünü başlat (http://localhost:8501)
@@ -86,5 +88,5 @@ python -m venv .venv
 ## 📚 Dokümantasyon
 
 - 📘 **Kurulum ve Kullanım Kılavuzu:** [`docs/installation_and_usage.md`](docs/installation_and_usage.md)
-- 🧪 **Test Rehberi ve Doğrulama Raporu (50 Test):** [`docs/test_guide_and_report.md`](docs/test_guide_and_report.md)
+- 🧪 **Test Rehberi ve Doğrulama Raporu (74 Test):** [`docs/test_guide_and_report.md`](docs/test_guide_and_report.md)
 - 📐 **Mimari Analiz ve UML Diyagramları:** [`docs/architecture_and_uml.md`](docs/architecture_and_uml.md)

@@ -42,13 +42,15 @@ class MissionScenarioService:
 
         if scenario_key == "RECON_PATROL":
             simulator.set_preset_platform("LONG_RECON")
-            simulator.decorator_layers = [
-                "CompressionDecorator",
-                "AesEncryptionDecorator",
-                "AntiJammingDecorator",
-            ]
-            simulator.frequency_band = "SATCOM-Ku"
-            simulator.simulate_interference = False
+            simulator.set_decorator_layers(
+                layer_names=[
+                    "CompressionDecorator",
+                    "AesEncryptionDecorator",
+                    "AntiJammingDecorator",
+                ],
+                frequency_band="SATCOM-Ku",
+                simulate_interference=False,
+            )
             simulator.switch_navigation_strategy_by_name("LOITERING_SEARCH")
             for _ in range(4):
                 simulator.run_simulation_tick(
@@ -63,13 +65,15 @@ class MissionScenarioService:
 
         elif scenario_key == "STRIKE_RADAR_EVASION":
             simulator.set_preset_platform("STD_STRIKE")
-            simulator.decorator_layers = [
-                "CompressionDecorator",
-                "AesEncryptionDecorator",
-                "AntiJammingDecorator",
-            ]
-            simulator.frequency_band = "L-Band-Tactical"
-            simulator.simulate_interference = True
+            simulator.set_decorator_layers(
+                layer_names=[
+                    "CompressionDecorator",
+                    "AesEncryptionDecorator",
+                    "AntiJammingDecorator",
+                ],
+                frequency_band="L-Band-Tactical",
+                simulate_interference=True,
+            )
             simulator.switch_navigation_strategy_by_name("SHORTEST_PATH")
             simulator.radar_adapter = StanagRadarAdapter(LegacyStanagRadarSDK())
             simulator.thermal_adapter = ThermalCameraAdapter(VendorThermalDevice())
@@ -90,13 +94,15 @@ class MissionScenarioService:
 
         elif scenario_key == "EW_JAMMING_FAILSAFE_RTB":
             simulator.set_preset_platform("HEAVY_STRIKE")
-            simulator.decorator_layers = [
-                "CompressionDecorator",
-                "AesEncryptionDecorator",
-                "AntiJammingDecorator",
-            ]
-            simulator.frequency_band = "SATCOM-Ku"
-            simulator.simulate_interference = True
+            simulator.set_decorator_layers(
+                layer_names=[
+                    "CompressionDecorator",
+                    "AesEncryptionDecorator",
+                    "AntiJammingDecorator",
+                ],
+                frequency_band="SATCOM-Ku",
+                simulate_interference=True,
+            )
             simulator.switch_navigation_strategy_by_name("RADAR_EVASION")
             for _ in range(3):
                 simulator.run_simulation_tick(

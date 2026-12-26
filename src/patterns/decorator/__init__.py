@@ -1,25 +1,29 @@
-"""Decorator Kalıbı (Yapısal) — Dinamik Telemetri Güvenlik ve İşleme Katmanları."""
+"""GoF Decorator Tasarım Kalıbı — Dinamik Telemetri Katmanları Modülü."""
 
-from src.patterns.decorator.telemetry_decorator import (
-    DECORATOR_REGISTRY,
-    AesEncryptionDecorator,
-    AntiJammingDecorator,
+from src.patterns.decorator.base_channel import (
     BaseRadioChannel,
-    CompressionDecorator,
     TelemetryChannel,
     TelemetryChannelDecorator,
+)
+from src.patterns.decorator.layers import (
+    AesEncryptionDecorator,
+    AntiJammingDecorator,
+    CompressionDecorator,
+)
+from src.patterns.decorator.pipeline import (
+    DECORATOR_REGISTRY,
     build_telemetry_chain,
     remove_decorator_layer,
 )
 
 __all__ = [
-    "DECORATOR_REGISTRY",
+    "TelemetryChannel",
+    "BaseRadioChannel",
+    "TelemetryChannelDecorator",
+    "CompressionDecorator",
     "AesEncryptionDecorator",
     "AntiJammingDecorator",
-    "BaseRadioChannel",
-    "CompressionDecorator",
-    "TelemetryChannel",
-    "TelemetryChannelDecorator",
+    "DECORATOR_REGISTRY",
     "build_telemetry_chain",
     "remove_decorator_layer",
 ]

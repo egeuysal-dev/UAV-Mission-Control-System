@@ -1,115 +1,20 @@
 """
-GoF Composite Tasarım Kalıbı (Yapısal) — Hiyerarşik İHA Filo ve Sürü Yönetimi.
-
-Katılımcı Sınıflar:
-- Component (ABC): FleetComponent
-- Leaf: UAVUnitLeaf (Bireysel UAVPlatform sarmalayıcısı)
-- Composite: UAVSquadronComposite (Alt kolları ve İHA'ları özyinelemeli yöneten birlik)
+GoF Composite Kalıbı — Yaprak (`UAVUnitLeaf`) ve Bileşik Filo (`UAVSquadronComposite`) Modülü.
 """
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from src.models.fleet_models import FleetManagementError, FleetOrderRecord
-from src.patterns.builder import (
-    MissionPrepDirector,
-    ReconUAVBuilder,
-    StrikeUAVBuilder,
-    UAVPlatform,
-)
+from src.patterns.builder import UAVPlatform
+from src.patterns.composite.base_component import FleetComponent
 from src.utils.logger import system_logger
 
 
 def _utc_now_str() -> str:
     return datetime.now(timezone.utc).strftime("%H:%M:%S")
-
-
-class FleetComponent(ABC):
-    """
-    GoF Composite Kalıbı — Component (Soyut Bileşen) Sınıfı.
-
-    Hem bireysel İHA yapraklarının (`UAVUnitLeaf`) hem de alt grupları barındıran
-    filo/kol düğümlerinin (`UAVSquadronComposite`) istemci tarafından tek tip
-    arayüzle yönetilmesini sağlar.
-    """
-
-    def __init__(self, node_id: str, name: str, role: str) -> None:
-        clean_id = node_id.strip()
-        clean_name = name.strip()
-        if not clean_id or not clean_name:
-            raise FleetManagementError("Filo bileşeni kimliği (node_id) ve adı boş olamaz.")
-        self._node_id = clean_id
-        self._name = clean_name
-        self._role = role
-        self._current_order: str = "HAZIR BEKLEME (STANDBY)"
-
-    @property
-    def node_id(self) -> str:
-        return self._node_id
-
-    @property
-    def name(self) -> str:
-        return self._name
-
-    @property
-    def role(self) -> str:
-        return self._role
-
-    @property
-    def current_order(self) -> str:
-        return self._current_order
-
-    @property
-    @abstractmethod
-    def is_composite(self) -> bool:
-        """Düğümün alt eleman barındıran bir grup (Composite) olup olmadığını döndürür."""
-
-    @property
-    @abstractmethod
-    def mission_type(self) -> str:
-        """Bileşenin görev profilini (`RECON`, `STRIKE` veya `MIXED`) döndürür."""
-
-    @abstractmethod
-    def get_unit_count(self) -> int:
-        """Alt ağaçtaki toplam bireysel İHA sayısını döndürür."""
-
-    @abstractmethod
-    def get_total_weight_kg(self) -> float:
-        """Alt ağaçtaki tüm İHA'ların toplam kalkış ağırlığını (kg) hesaplar."""
-
-    @abstractmethod
-    def get_total_fuel_kg(self) -> float:
-        """Alt ağaçtaki tüm İHA'ların toplam yakıt kapasitesini (kg) hesaplar."""
-
-    @abstractmethod
-    def get_total_sensor_power_watts(self) -> float:
-        """Alt ağaçtaki tüm sensörlerin toplam elektrik güç tüketimini (Watt) hesaplar."""
-
-    @abstractmethod
-    def get_average_endurance_hours(self) -> float:
-        """Alt ağaçtaki İHA'ların ortalama tahmini havada kalış süresini (saat) döndürür."""
-
-    @abstractmethod
-    def issue_fleet_order(self, order_text: str) -> List[str]:
-        """
-        Tekil bir İHA'ya veya bir kol/filo grubunun tamamına özyinelemeli olarak
-        görev emri yayınlar ve etkilenen İHA çağrı kodlarını döndürür.
-        """
-
-    def get_children(self) -> List[FleetComponent]:
-        """Yaprak düğümler için boş liste, Composite düğümler için alt bileşen listesini döndürür."""
-        return []
-
-    @abstractmethod
-    def to_tree_dict(self) -> Dict[str, Any]:
-        """Hiyerarşik yapıyı JSON/sözlük ağacı olarak döndürür."""
-
-    @abstractmethod
-    def to_flat_rows(self, parent_id: str = "", depth: int = 0) -> List[Dict[str, Any]]:
-        """Ağaç yapısını Plotly Sunburst/Treemap ve tablolar için düz satır listesine dönüştürür."""
 
 
 class UAVUnitLeaf(FleetComponent):
@@ -387,38 +292,3 @@ class UAVSquadronComposite(FleetComponent):
         for child in self._children:
             rows.extend(child.to_flat_rows(parent_id=self.node_id, depth=depth + 1))
         return rows
-
-
-def build_default_uav_fleet() -> UAVSquadronComposite:
-    """
-    `Builder` (`MissionPrepDirector`) ve `Composite` kalıplarını birleştirerek
-    3 seviyeli örnek bir İHA Filosu ağacı (Ana Filo -> 2 Görev Kolu -> 4 İHA) inşa eder.
-    """
-    recon_dir = MissionPrepDirector(ReconUAVBuilder())
-    strike_dir = MissionPrepDirector(StrikeUAVBuilder())
-
-    root_wing = UAVSquadronComposite(
-        node_id="WING-01",
-        name="1. Ana İHA Görev Filosu",
-        role="Müşterek Hava Harekât Filosu",
-    )
-
-    recon_sqn = UAVSquadronComposite(
-        node_id="SQN-101",
-        name="101. Keşif & İstihbarat Kolu",
-        role="ISR / Geniş Alan Gözetleme Kolu",
-    )
-    recon_sqn.add(UAVUnitLeaf("UAV-R1", "GÖZCÜ-1", recon_dir.construct_standard_recon_uav()))
-    recon_sqn.add(UAVUnitLeaf("UAV-R2", "KARTAL-2", recon_dir.construct_long_range_recon_uav()))
-
-    strike_sqn = UAVSquadronComposite(
-        node_id="SQN-102",
-        name="102. Taktik Taarruz Kolu",
-        role="Ağır Görev ve Bastırma Kolu",
-    )
-    strike_sqn.add(UAVUnitLeaf("UAV-S1", "ŞAHİN-1", strike_dir.construct_standard_strike_uav()))
-    strike_sqn.add(UAVUnitLeaf("UAV-S2", "ATMACA-2", strike_dir.construct_heavy_strike_uav()))
-
-    root_wing.add(recon_sqn)
-    root_wing.add(strike_sqn)
-    return root_wing
