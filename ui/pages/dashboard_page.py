@@ -173,8 +173,8 @@ def render_dashboard_page(sim: MissionSimulator) -> None:
         else:
             st.success(msg_txt)
 
-    # Öneri G: Tek Tıkla Hazır Taktik Görev Senaryoları (5 Kalıp Entegre Otomasyon)
-    with st.expander("🎬 Tek Tıkla Hazır Taktik Görev Senaryoları (5 GoF Kalıbı Entegre Test)", expanded=True):
+    # Tek Tıkla Hazır Taktik Görev Senaryoları (Çoklu Kalıp Entegre Otomasyon)
+    with st.expander("🎬 Tek Tıkla Hazır Taktik Görev Senaryoları (Çoklu GoF Kalıbı Entegre Test)", expanded=True):
         sc_col1, sc_col2, sc_col3 = st.columns(3)
         if sc_col1.button(
             "🛰️ Senaryo 1: Uzun Menzil Keşif Devriyesi (AKSUNGUR-R + Loitering)",

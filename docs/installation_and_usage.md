@@ -1,8 +1,8 @@
 # ⚙️ İHA Görev ve Uçuş Kontrol Yazılımı — Kurulum ve Kullanım Kılavuzu
 
-Bu doküman; **İHA Görev ve Uçuş Kontrol Yazılımı (UAV Mission & Flight Control)** projesinin yerel geliştirme ortamında sıfırdan kurulması, çalıştırılması, 7 simülasyon ekranının kullanılması ve olası kurulum sorunlarının giderilmesi için hazırlanmıştır.
+Bu doküman; **İHA Görev ve Uçuş Kontrol Yazılımı (UAV Mission & Flight Control)** projesinin yerel geliştirme ortamında sıfırdan kurulması, çalıştırılması, 11 simülasyon ekranının kullanılması ve olası kurulum sorunlarının giderilmesi için hazırlanmıştır.
 
-> **Kapsam Notu:** Bu yazılım tamamen eğitim, yazılım mimarisi ve 5 temel **Gang of Four (GoF)** tasarım kalıbının (`Builder`, `Adapter`, `Decorator`, `State`, `Strategy`) uygulamalı simülasyonu için geliştirilmiştir. Gerçek uçuş donanımı veya fiziksel sensör bağlantısı gerektirmez; tüm veriler sentetik olarak üretilir.
+> **Kapsam Notu:** Bu yazılım tamamen eğitim, yazılım mimarisi ve **9 Gang of Four (GoF)** tasarım kalıbının (`Builder`, `Adapter`, `Decorator`, `State`, `Strategy`, `Factory Method`, `Command`, `Composite`, `Iterator`) uygulamalı simülasyonu için geliştirilmiştir. Gerçek uçuş donanımı veya fiziksel sensör bağlantısı gerektirmez; tüm veriler sentetik olarak üretilir.
 
 ---
 
@@ -58,7 +58,7 @@ Kurulumun başarılı olduğunu doğrulamak için test paketini çalıştırın:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
 ```
-Beklenen çıktı: **`50 passed`** (tüm birim ve entegrasyon testlerinin hatasız geçmesi).
+Beklenen çıktı: **`74 passed`** (tüm birim ve entegrasyon testlerinin hatasız geçmesi).
 
 ---
 
@@ -113,5 +113,5 @@ Uygulama açıldığında tüm ekranların en üstünde sabit bir **Üst Aviyoni
 | `streamlit` komutu tanınmıyor | Sanal ortam etkinleştirilmemiş veya PATH'te değil | Komutu `.\.venv\Scripts\python.exe -m streamlit run app.py` şeklinde çalıştırın. |
 | `ImportError` (yeni eklenen fonksiyon bulunamıyor) | Eski çalışan Streamlit oturumu modülü bellekte tutuyor | Terminalde `Ctrl+C` ile sunucuyu durdurup yeniden başlatın. `.streamlit/config.toml` içindeki `runOnSave = true` ayarı değişiklikleri otomatik algılar. |
 | `Address already in use (8501)` | 8501 portunda başka bir Streamlit süreci açık | `--server.port 8502` parametresiyle yeni port kullanın veya eski süreci sonlandırın. |
-| `7. Design Patterns` ekranında UML çizilmiyor | Tarayıcı çevrimdışı veya CDN engelli | Mermaid v11 CDN erişimi gerekir; çevrimdışı durumda her diyagramın altındaki `Mermaid Kaynak Kodu` açılır kutusu her zaman erişilebilirdir. |
+| `11. Design Patterns` ekranında UML çizilmiyor | Tarayıcı çevrimdışı veya CDN engelli | Mermaid v11 CDN erişimi gerekir; çevrimdışı durumda her diyagramın altındaki `Mermaid Kaynak Kodu` açılır kutusu her zaman erişilebilirdir. |
 | `ModuleNotFoundError: No module named 'cryptography'` | Bağımlılıklar sanal ortama kurulmamış | `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` komutunu çalıştırın. |

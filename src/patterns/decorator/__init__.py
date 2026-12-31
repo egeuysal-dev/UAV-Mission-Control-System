@@ -14,6 +14,7 @@ from src.patterns.decorator.pipeline import (
     DECORATOR_REGISTRY,
     build_telemetry_chain,
     remove_decorator_layer,
+    wrap_telemetry_layer,
 )
 
 __all__ = [
@@ -24,6 +25,7 @@ __all__ = [
     "AesEncryptionDecorator",
     "AntiJammingDecorator",
     "DECORATOR_REGISTRY",
+    "wrap_telemetry_layer",
     "build_telemetry_chain",
     "remove_decorator_layer",
 ]

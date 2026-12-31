@@ -28,6 +28,31 @@ DECORATOR_REGISTRY: Dict[str, Type[TelemetryChannelDecorator]] = {
 }
 
 
+def wrap_telemetry_layer(
+    channel: TelemetryChannel,
+    layer_name: str,
+    aes_key: Optional[bytes] = None,
+    simulate_interference: bool = False,
+) -> TelemetryChannel:
+    """
+    `DECORATOR_REGISTRY` kayıt defteri üzerinden verilen `channel` nesnesini
+    belirtilen tek bir Decorator katmanıyla çalışma zamanında sarmalar (OCP).
+    """
+    decorator_cls = DECORATOR_REGISTRY.get(layer_name)
+    if decorator_cls is None:
+        raise TelemetryProcessingError(
+            f"Bilinmeyen telemetri dekoratörü: '{layer_name}'. "
+            f"Geçerli katmanlar: {list(DECORATOR_REGISTRY.keys())}"
+        )
+
+    layer_kwargs: Dict[str, object] = {}
+    if decorator_cls is AesEncryptionDecorator:
+        layer_kwargs["key"] = aes_key
+    elif decorator_cls is AntiJammingDecorator:
+        layer_kwargs["simulate_interference"] = simulate_interference
+    return decorator_cls(channel, **layer_kwargs)
+
+
 def build_telemetry_chain(
     layer_names: List[str],
     frequency_band: str = "UHF-433MHz",
@@ -40,17 +65,12 @@ def build_telemetry_chain(
     """
     channel: TelemetryChannel = BaseRadioChannel(frequency_band=frequency_band)
     for name in layer_names:
-        if name not in DECORATOR_REGISTRY:
-            raise TelemetryProcessingError(
-                f"Bilinmeyen telemetri dekoratörü: '{name}'. "
-                f"Geçerli katmanlar: {list(DECORATOR_REGISTRY.keys())}"
-            )
-        if name == "CompressionDecorator":
-            channel = CompressionDecorator(channel)
-        elif name == "AesEncryptionDecorator":
-            channel = AesEncryptionDecorator(channel, key=aes_key)
-        elif name == "AntiJammingDecorator":
-            channel = AntiJammingDecorator(channel, simulate_interference=simulate_interference)
+        channel = wrap_telemetry_layer(
+            channel=channel,
+            layer_name=name,
+            aes_key=aes_key,
+            simulate_interference=simulate_interference,
+        )
     return channel
 
 

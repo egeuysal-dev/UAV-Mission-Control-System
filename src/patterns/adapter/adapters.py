@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 from src.models.sensor_models import SensorIntegrationError, TargetData
 from src.patterns.adapter.adaptees import LegacyStanagRadarSDK, VendorThermalDevice

@@ -5,7 +5,7 @@ GoF Strategy Kalıbı — Context (Navigasyon Sistemi) ve Strateji Kayıt Defter
 
 from __future__ import annotations
 
-from typing import Dict, Optional, Sequence
+from typing import Dict, Optional, Sequence, Type
 
 from src.models.navigation_models import (
     DEFAULT_RESTRICTED_ZONES,
@@ -95,4 +95,10 @@ STRATEGY_REGISTRY: Dict[str, RoutePlanningStrategy] = {
     "ShortestPathStrategy": ShortestPathStrategy(),
     "RadarEvasionStrategy": RadarEvasionStrategy(),
     "LoiteringSearchStrategy": LoiteringSearchStrategy(),
+}
+
+STRATEGY_CLASSES_BY_KEY: Dict[str, Type[RoutePlanningStrategy]] = {
+    "SHORTEST_PATH": ShortestPathStrategy,
+    "RADAR_EVASION": RadarEvasionStrategy,
+    "LOITERING_SEARCH": LoiteringSearchStrategy,
 }

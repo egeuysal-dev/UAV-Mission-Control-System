@@ -4,9 +4,10 @@ GoF Builder Kalıbı — Director (Yönetmen) Modülü: `MissionPrepDirector`.
 
 from __future__ import annotations
 
+from typing import Optional
+
 from src.patterns.builder.builders import UAVConfigurationBuilder
 from src.patterns.builder.platform import UAVPlatform
-from src.utils.logger import system_logger
 
 
 class MissionPrepDirector:

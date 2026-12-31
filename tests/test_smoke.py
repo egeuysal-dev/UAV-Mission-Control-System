@@ -17,7 +17,7 @@ def test_package_version() -> None:
 
 
 def test_pattern_packages_importable() -> None:
-    """Beş GoF kalıbına ve katmanlara ait alt paketlerin sorunsuz import edildiğini doğrular."""
+    """9 GoF kalıbına ve katmanlara ait alt paketlerin sorunsuz import edildiğini doğrular."""
     modules = [
         "src.models",
         "src.patterns.builder",

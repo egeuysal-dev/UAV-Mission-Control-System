@@ -4,9 +4,9 @@
 
 ---
 
-## 1. Gereksinim Belgesi (`project_requirements.pdf`) Analizi
+## 1. Mimari Problem Tanımları ve GoF Kalıp Eşleştirmesi
 
-Proje gereksinim belgesinde savunma ve havacılık simülasyonu bağlamında beş temel yazılım tasarım problemi tanımlanmış ve her biri için bir **Gang of Four (GoF)** tasarım kalıbı eşleştirilmiştir:
+Proje kapsamında savunma ve havacılık simülasyonu bağlamında tanımlanan temel yazılım tasarım problemleri ve her biri için uygulanan **Gang of Four (GoF)** tasarım kalıpları aşağıda özetlenmiştir (genişletme kalıpları olan `Factory Method`, `Command`, `Composite` ve `Iterator` dokümanın 5. ve 6. bölümlerinde detaylandırılmıştır):
 
 | # | Problem Tanımı | GoF Grubu & Kalıp | Katılımcı Roller ve Zorunlu Sınıflar | Çözülen Mimari Sorun |
 |---|---|---|---|---|
@@ -23,8 +23,8 @@ Proje gereksinim belgesinde savunma ve havacılık simülasyonu bağlamında be�
 Uygulama, **İş Mantığı (Core Domain & Patterns)** ile **Sunum Katmanı (Streamlit UI)** birbirinden tamamen bağımsız olacak şekilde katmanlı mimariyle tasarlanmıştır:
 
 1. **`src/models/`**: Kalıplar arasında taşınan değiştirilemez veya tip güvenli veri yapıları (`dataclass` tabanlı telemetri paketleri, koordinatlar, sensör okumaları, bileşen modelleri).
-2. **`src/patterns/`**: Beş GoF tasarım kalıbının birbirinden izole alt paketleri (`builder`, `adapter`, `decorator`, `state`, `strategy`). Hiçbir kalıp sınıfı `streamlit` veya `plotly` kütüphanesine bağımlı değildir.
-3. **`src/simulation/` & `src/services/`**: Beş kalıbı uçtan uca bir görev senaryosunda birleştiren orkestrasyon katmanı.
+2. **`src/patterns/`**: 9 GoF tasarım kalıbının kendi rol modüllerine ayrılmış izole alt paketleri (`builder`, `adapter`, `decorator`, `state`, `strategy`, `factory`, `command`, `composite`, `iterator`). Hiçbir kalıp sınıfı `streamlit` veya `plotly` kütüphanesine bağımlı değildir.
+3. **`src/simulation/` & `src/services/`**: 9 kalıbı uçtan uca bir görev senaryosunda birleştiren orkestrasyon ve uygulama servis katmanı (`performance_service`, `scenario_service`, `report_service`, `hud_telemetry_service`).
 4. **`src/utils/`**: Merkezi olay günlüğü (`MissionEventLogger`) ve yardımcı doğrulama araçları.
 5. **`ui/`**: Yalnızca `src/` altındaki servis ve kalıp arayüzlerini çağıran, Plotly grafiklerini ve kullanıcı etkileşimlerini çizen Streamlit bileşenleri.
 

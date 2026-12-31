@@ -1,6 +1,6 @@
 """
-Beş GoF Tasarım Kalıbını (Builder, Adapter, Decorator, State, Strategy)
-uçtan uca birleştiren merkezi simülasyon orkestratörü (`MissionSimulator`).
+9 GoF Tasarım Kalıbını (Builder, Adapter, Decorator, State, Strategy, Factory Method,
+Command, Composite, Iterator) uçtan uca birleştiren merkezi simülasyon orkestratörü (`MissionSimulator`).
 
 Kullanıcı arayüzünden (Streamlit) tamamen bağımsızdır; hem arayüz durumu
 (session state) olarak hem de entegrasyon testlerinde doğrudan kullanılabilir.
@@ -8,9 +8,8 @@ Kullanıcı arayüzünden (Streamlit) tamamen bağımsızdır; hem arayüz durum
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src.models.flight_state_models import FlightCommands
 from src.models.navigation_models import (
@@ -37,13 +36,10 @@ from src.patterns.builder import (
 from src.patterns.command import MissionCommandInvoker
 from src.patterns.composite import UAVSquadronComposite, build_default_uav_fleet
 from src.patterns.decorator import (
-    DECORATOR_REGISTRY,
-    AesEncryptionDecorator,
-    AntiJammingDecorator,
-    CompressionDecorator,
     TelemetryChannel,
     build_telemetry_chain,
     remove_decorator_layer,
+    wrap_telemetry_layer,
 )
 from src.patterns.factory import AirspaceThreat, ThreatFactoryRegistry
 from src.patterns.iterator import (
@@ -53,18 +49,31 @@ from src.patterns.iterator import (
 )
 from src.patterns.state import FlightController, PreflightIdleState
 from src.patterns.strategy import (
-    LoiteringSearchStrategy,
+    STRATEGY_CLASSES_BY_KEY,
     NavigationSystem,
     RadarEvasionStrategy,
-    ShortestPathStrategy,
+)
+from src.simulation.flight_kinematics import (
+    cardinal_direction,
+    compute_bearing_deg,
+    interpolate_point_on_route,
+    step_toward_home,
 )
 from src.utils.logger import system_logger
+
+
+_PLATFORM_PRESET_FACTORIES: Dict[str, Callable[[], UAVPlatform]] = {
+    "STD_RECON": lambda: MissionPrepDirector(ReconUAVBuilder()).construct_standard_recon_uav(),
+    "LONG_RECON": lambda: MissionPrepDirector(ReconUAVBuilder()).construct_long_range_recon_uav(),
+    "STD_STRIKE": lambda: MissionPrepDirector(StrikeUAVBuilder()).construct_standard_strike_uav(),
+    "HEAVY_STRIKE": lambda: MissionPrepDirector(StrikeUAVBuilder()).construct_heavy_strike_uav(),
+}
 
 
 @dataclass
 class MissionSimulator:
     """
-    İHA Görev ve Uçuş Kontrol Yazılımının beş tasarım kalıbını koordine eden
+    İHA Görev ve Uçuş Kontrol Yazılımının 9 GoF tasarım kalıbını koordine eden
     merkezi simülasyon bağlamı.
     """
 
@@ -149,66 +158,12 @@ class MissionSimulator:
         # 8. Composite & 9. Iterator: Varsayılan 3 seviyeli İHA Filosu ağacı
         self.fleet_root = build_default_uav_fleet()
 
-    @staticmethod
-    def _compute_bearing_deg(p1: Point2D, p2: Point2D) -> float:
-        """İki 2B nokta arasındaki pusula açısını (0°=Kuzey, 90°=Doğu) hesaplar."""
-        dx = p2.x_km - p1.x_km
-        dy = p2.y_km - p1.y_km
-        if abs(dx) <= 1e-6 and abs(dy) <= 1e-6:
-            return 0.0
-        return round(math.degrees(math.atan2(dx, dy)) % 360.0, 1)
-
-    @classmethod
-    def _interpolate_point_on_route(
-        cls,
-        plan: RoutePlan,
-        distance_km: float,
-    ) -> Tuple[Point2D, float, int]:
-        """
-        Verilen `RoutePlan` üzerinde başlangıçtan itibaren `distance_km` mesafedeki
-        2B koordinatı, aktif segmentin pusula açısını (`heading_deg`) ve aktif
-        waypoint indeksini döndürür.
-        """
-        wps = plan.waypoints
-        if not wps:
-            return Point2D(0.0, 0.0, "İHA"), 0.0, 0
-        if len(wps) == 1 or distance_km <= 0.0:
-            hdg = cls._compute_bearing_deg(wps[0], wps[1]) if len(wps) >= 2 else 0.0
-            return (
-                Point2D(round(wps[0].x_km, 2), round(wps[0].y_km, 2), "İHA Konumu"),
-                hdg,
-                0,
-            )
-
-        remaining = distance_km
-        for idx in range(len(wps) - 1):
-            p1 = wps[idx]
-            p2 = wps[idx + 1]
-            seg_len = p1.distance_to(p2)
-            if seg_len <= 1e-6:
-                continue
-            if remaining <= seg_len or idx == len(wps) - 2:
-                ratio = min(1.0, max(0.0, remaining / seg_len))
-                ix = round(p1.x_km + ratio * (p2.x_km - p1.x_km), 2)
-                iy = round(p1.y_km + ratio * (p2.y_km - p1.y_km), 2)
-                hdg = cls._compute_bearing_deg(p1, p2)
-                return Point2D(ix, iy, f"İHA (Seg {idx + 1})"), hdg, idx
-            remaining -= seg_len
-
-        last_wp = wps[-1]
-        prev_wp = wps[-2]
-        return (
-            Point2D(round(last_wp.x_km, 2), round(last_wp.y_km, 2), "Hedefe Ulaşıldı"),
-            cls._compute_bearing_deg(prev_wp, last_wp),
-            len(wps) - 2,
-        )
-
     def _update_heading_from_route(self) -> None:
         """Aktif rotadaki mevcut ilerleme mesafesine göre konum ve pusula açısını günceller."""
         if self.last_route_plan and len(self.last_route_plan.waypoints) >= 2:
             total_dist = max(0.01, self.last_route_plan.total_distance_km)
             clamped_dist = min(self.route_distance_traveled_km, total_dist)
-            pos, hdg, seg_idx = self._interpolate_point_on_route(
+            pos, hdg, seg_idx = interpolate_point_on_route(
                 self.last_route_plan, clamped_dist
             )
             self.uav_position = pos
@@ -228,34 +183,13 @@ class MissionSimulator:
 
         if step_km is None:
             speed_kts = self.flight_controller.speed_knots
-            if speed_kts > 0:
-                step_km = round(max(9.0, speed_kts * 0.11), 2)
-            else:
-                step_km = 12.0
+            step_km = round(max(9.0, speed_kts * 0.11), 2) if speed_kts > 0 else 12.0
 
-        # Eğer İHA Acil Eve Dönüş (EMERGENCY_RETURN) fazındaysa doğrudan Ana Üsse (start_point) yönel
+        # Acil Eve Dönüş (EMERGENCY_RETURN) fazındaysa doğrudan Ana Üsse yönel
         if self.flight_controller.current_phase_name == "EMERGENCY_RETURN":
-            dist_to_home = self.uav_position.distance_to(self.start_point)
-            if dist_to_home <= 0.25:
-                self.uav_position = Point2D(
-                    self.start_point.x_km, self.start_point.y_km, "Üsse Dönüldü (RTB)"
-                )
-            else:
-                self.heading_deg = self._compute_bearing_deg(
-                    self.uav_position, self.start_point
-                )
-                ratio = min(1.0, step_km / dist_to_home)
-                nx = round(
-                    self.uav_position.x_km
-                    + ratio * (self.start_point.x_km - self.uav_position.x_km),
-                    2,
-                )
-                ny = round(
-                    self.uav_position.y_km
-                    + ratio * (self.start_point.y_km - self.uav_position.y_km),
-                    2,
-                )
-                self.uav_position = Point2D(nx, ny, "İHA (Acil RTB)")
+            self.uav_position, self.heading_deg = step_toward_home(
+                self.uav_position, self.start_point, step_km, self.heading_deg
+            )
             self.flight_trail.append(self.uav_position)
             return self.uav_position
 
@@ -283,11 +217,12 @@ class MissionSimulator:
         self._update_heading_from_route()
 
     @staticmethod
+    def _compute_bearing_deg(p1: Point2D, p2: Point2D) -> float:
+        return compute_bearing_deg(p1, p2)
+
+    @staticmethod
     def _cardinal_direction(heading_deg: float) -> str:
-        """Derece cinsinden pusula açısını 8 ana/ara yöne (K, KD, D, GD...) çevirir."""
-        directions = ["K", "KD", "D", "GD", "G", "GB", "B", "KB"]
-        idx = int(((heading_deg + 22.5) % 360.0) // 45.0)
-        return directions[idx]
+        return cardinal_direction(heading_deg)
 
     def _current_telemetry_signature(self) -> Tuple[Tuple[str, ...], str, bool]:
         return (tuple(self.decorator_layers), self.frequency_band, self.simulate_interference)
@@ -330,23 +265,17 @@ class MissionSimulator:
     def add_decorator_layer(self, layer_name: str) -> TelemetryChannel:
         """
         Çalışma zamanında mevcut canlı `self.telemetry_channel` nesnesini
-        belirtilen yeni Decorator katmanıyla doğrudan sarmalar (dynamic wrapping).
+        `wrap_telemetry_layer()` aracılığıyla doğrudan yeni Decorator katmanıyla sarmalar.
         """
         channel = self.sync_telemetry_channel()
         if layer_name in self.decorator_layers:
             return channel
-        if layer_name not in DECORATOR_REGISTRY:
-            raise ValueError(f"Bilinmeyen telemetri dekoratörü: {layer_name}")
 
-        if layer_name == "CompressionDecorator":
-            channel = CompressionDecorator(channel)
-        elif layer_name == "AesEncryptionDecorator":
-            channel = AesEncryptionDecorator(channel)
-        elif layer_name == "AntiJammingDecorator":
-            channel = AntiJammingDecorator(
-                channel, simulate_interference=self.simulate_interference
-            )
-
+        channel = wrap_telemetry_layer(
+            channel=channel,
+            layer_name=layer_name,
+            simulate_interference=self.simulate_interference,
+        )
         self.decorator_layers = list(self.decorator_layers) + [layer_name]
         self.telemetry_channel = channel
         self._telemetry_signature = self._current_telemetry_signature()
@@ -500,35 +429,21 @@ class MissionSimulator:
 
     def set_preset_platform(self, preset_key: str) -> UAVPlatform:
         """Director üzerinden hazır bir İHA platform reçetesi yükler."""
-        if preset_key == "STD_RECON":
-            director = MissionPrepDirector(ReconUAVBuilder())
-            self.active_platform = director.construct_standard_recon_uav()
-        elif preset_key == "LONG_RECON":
-            director = MissionPrepDirector(ReconUAVBuilder())
-            self.active_platform = director.construct_long_range_recon_uav()
-        elif preset_key == "STD_STRIKE":
-            director = MissionPrepDirector(StrikeUAVBuilder())
-            self.active_platform = director.construct_standard_strike_uav()
-        elif preset_key == "HEAVY_STRIKE":
-            director = MissionPrepDirector(StrikeUAVBuilder())
-            self.active_platform = director.construct_heavy_strike_uav()
-        else:
+        factory = _PLATFORM_PRESET_FACTORIES.get(preset_key)
+        if factory is None:
             raise ValueError(f"Bilinmeyen platform reçetesi: {preset_key}")
 
+        self.active_platform = factory()
         self.current_fuel_kg = self.active_platform.fuel_weight_kg
         return self.active_platform
 
     def switch_navigation_strategy_by_name(self, strategy_key: str) -> RoutePlan:
-        """Strateji adına göre NavigationSystem algoritmasını değiştirir ve yeni rotayı döndürür."""
-        if strategy_key == "SHORTEST_PATH":
-            self.navigation_system.set_strategy(ShortestPathStrategy())
-        elif strategy_key == "RADAR_EVASION":
-            self.navigation_system.set_strategy(RadarEvasionStrategy())
-        elif strategy_key == "LOITERING_SEARCH":
-            self.navigation_system.set_strategy(LoiteringSearchStrategy())
-        else:
+        """`STRATEGY_CLASSES_BY_KEY` kayıt defterinden strateji seçip yeni rotayı döndürür."""
+        strategy_cls = STRATEGY_CLASSES_BY_KEY.get(strategy_key)
+        if strategy_cls is None:
             raise ValueError(f"Bilinmeyen navigasyon stratejisi: {strategy_key}")
 
+        self.navigation_system.set_strategy(strategy_cls())
         self.last_route_plan = self.navigation_system.calculate_route(
             self.start_point,
             self.destination_point,
@@ -538,63 +453,10 @@ class MissionSimulator:
         return self.last_route_plan
 
     def get_hud_telemetry(self) -> Dict[str, Any]:
-        """
-        Üst Telemetri Durum Şeridi (Top HUD Bar) ve 4'lü Aviyonik PFD Kadranları
-        için anlık uçuş ve sistem verilerini döndürür.
-        """
-        fc = self.flight_controller
-        uav = self.active_platform
-        initial_fuel = max(1.0, uav.fuel_weight_kg)
-        fuel_pct = round(min(100.0, max(0.0, (self.current_fuel_kg / initial_fuel) * 100.0)), 1)
+        """Üst HUD şeridi ve PFD telemetri üretimini `HudTelemetryService` servisine delege eder."""
+        from src.services.hud_telemetry_service import HudTelemetryService
 
-        hrs = self.mission_elapsed_seconds // 3600
-        mins = (self.mission_elapsed_seconds % 3600) // 60
-        secs = self.mission_elapsed_seconds % 60
-        clock_str = f"T+{hrs:02d}:{mins:02d}:{secs:02d}"
-
-        has_antijam = "AntiJammingDecorator" in self.decorator_layers
-        has_aes = "AesEncryptionDecorator" in self.decorator_layers
-        has_comp = "CompressionDecorator" in self.decorator_layers
-
-        snr_db = 26.4 if has_antijam else (14.2 if self.simulate_interference else 22.0)
-        altitude_ft = round(fc.altitude_m * 3.28084)
-
-        sec_badges: List[str] = []
-        if has_comp:
-            sec_badges.append("ZLIB")
-        if has_aes:
-            sec_badges.append("AES-256-GCM")
-        if has_antijam:
-            sec_badges.append("CRC32/FEC")
-        if not sec_badges:
-            sec_badges.append("AÇIK RADYO (UNPROTECTED)")
-
-        return {
-            "mission_clock_str": clock_str,
-            "uav_model": uav.model_name,
-            "mission_type": uav.mission_type,
-            "flight_phase": fc.current_phase_name,
-            "phase_title": fc.state.display_title,
-            "airspeed_knots": fc.speed_knots,
-            "altitude_m": fc.altitude_m,
-            "altitude_ft": altitude_ft,
-            "throttle_pct": fc.throttle_pct,
-            "fuel_remaining_kg": self.current_fuel_kg,
-            "fuel_initial_kg": uav.fuel_weight_kg,
-            "fuel_pct": fuel_pct,
-            "heading_deg": self.heading_deg,
-            "heading_cardinal": self._cardinal_direction(self.heading_deg),
-            "datalink_band": self.frequency_band,
-            "datalink_snr_db": snr_db,
-            "security_badges": sec_badges,
-            "gps_status": "3D FIX (15 SAT)",
-            "bus_voltage_v": 28.4 if fc.throttle_pct > 0 else 24.2,
-            "is_emergency": fc.current_phase_name == "EMERGENCY_RETURN",
-            "emergency_reason": fc.emergency_reason,
-            "uav_x_km": self.uav_position.x_km,
-            "uav_y_km": self.uav_position.y_km,
-            "route_progress_pct": self.route_progress_pct,
-        }
+        return HudTelemetryService.build_hud_telemetry(self)
 
     def run_tactical_scenario(self, scenario_key: str) -> Dict[str, Any]:
         """Hazır taktik görev senaryolarını `MissionScenarioService` servisine delege eder."""

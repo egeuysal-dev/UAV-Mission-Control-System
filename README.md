@@ -52,8 +52,8 @@ uav-mission-control/
 │   │   ├── command/                # base_command.py, mission_commands.py, invoker.py
 │   │   ├── composite/              # base_component.py, fleet_nodes.py, presets.py
 │   │   └── iterator/               # base.py, fleet_iterators.py, mission_iterators.py
-│   ├── services/                   # Uygulama servis katmanı (performance, scenario, report)
-│   ├── simulation/                 # Merkezi MissionSimulator orkestratörü
+│   ├── services/                   # Uygulama servis katmanı (performance, scenario, report, hud_telemetry)
+│   ├── simulation/                 # Merkezi MissionSimulator orkestratörü ve flight_kinematics.py
 │   └── utils/                      # Merkezi MissionEventLogger
 ├── ui/
 │   ├── pages/                      # 11 etkileşimli Streamlit simülasyon ekranı

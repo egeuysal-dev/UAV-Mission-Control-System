@@ -37,7 +37,7 @@ from ui.components.charts import (
 
 def test_mission_simulator_end_to_end_initialization_and_tick() -> None:
     """
-    MissionSimulator sınıfının 5 GoF kalıbını birleştirerek başlatıldığını
+    MissionSimulator sınıfının tüm 9 GoF kalıbını birleştirerek başlatıldığını
     ve simülasyon döngüsünü (tick) uçtan uca çalıştırdığını doğrular.
     """
     sim = MissionSimulator()

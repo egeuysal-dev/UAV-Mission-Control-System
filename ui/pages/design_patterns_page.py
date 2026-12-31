@@ -17,7 +17,7 @@ from ui.components.theme import render_pattern_header
 
 
 def get_architecture_overview() -> List[Dict[str, str]]:
-    """Projedeki 5 GoF tasarım kalıbının mimari özet tablosunu döndürür."""
+    """Projedeki 9 GoF tasarım kalıbının mimari özet tablosunu döndürür."""
     return [
         {
             "pattern": "1. Builder",
@@ -113,7 +113,7 @@ def extract_mermaid_blocks(markdown_text: str) -> List[Tuple[str, str]]:
 def build_live_pattern_inspection(sim: MissionSimulator) -> List[Dict[str, Any]]:
     """
     Öneri H — Canlı Kalıp Nesne Denetçisi (Live Pattern Object Inspector):
-    `MissionSimulator` içinde o an bellekte aktif olan 5 GoF tasarım kalıbı
+    `MissionSimulator` içinde o an bellekte aktif olan 9 GoF tasarım kalıbı
     nesnesinin gerçek Python sınıflarını, bellek adreslerini (`id`) ve anlık
     çalışma zamanı durumlarını döndürür.
     """
@@ -316,15 +316,16 @@ def _render_mermaid_svg_component(mermaid_code: str, height_px: int = 560) -> No
 
 
 def render_design_patterns_page(sim: Optional[MissionSimulator] = None) -> None:
-    """Beş GoF tasarım kalıbının görsel UML diyagramlarını ve canlı nesne denetçisini çizer."""
+    """9 GoF tasarım kalıbının görsel UML diyagramlarını ve canlı nesne denetçisini çizer."""
     render_pattern_header(
         badge="MİMARİ DOKÜMANTASYON, GÖRSEL UML & CANLI NESNE DENETÇİSİ",
         title="Gang of Four (GoF) Tasarım Kalıpları, Görsel UML Diyagramları ve SOLID Prensipleri",
         problem_solved=(
-            "Uygulamanın merkezinde yer alan 5 GoF tasarım kalıbının (Builder, Adapter, Decorator, State, Strategy) "
-            "görsel UML sınıf diyagramlarını, GoF katılımcı rollerini ve o an bellekte çalışan gerçek Python nesnelerini belgeler."
+            "Uygulamanın merkezinde yer alan 9 GoF tasarım kalıbının (Builder, Adapter, Decorator, State, Strategy, "
+            "Factory Method, Command, Composite, Iterator) görsel UML sınıf diyagramlarını, GoF katılımcı rollerini "
+            "ve o an bellekte çalışan gerçek Python nesnelerini belgeler."
         ),
-        participants="Builder (Yaratımsal) | Adapter & Decorator (Yapısal) | State & Strategy (Davranışsal)",
+        participants="Builder & Factory Method (Yaratımsal) | Adapter, Decorator & Composite (Yapısal) | State, Strategy, Command & Iterator (Davranışsal)",
     )
 
     # 1. Canlı Kalıp Nesne Denetçisi (Live Runtime Object Inspector)

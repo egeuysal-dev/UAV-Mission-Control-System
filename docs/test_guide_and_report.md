@@ -67,9 +67,9 @@ Bu doküman; projedeki **74 otomatik birim ve entegrasyon testinin** nasıl çal
 | # | Test Fonksiyonu | Doğrulanan Davranış |
 |---|---|---|
 | 1 | `test_package_version` | Paket sürümünün (`__version__`) tanımlı ve geçerli olduğu |
-| 2 | `test_pattern_packages_importable` | 5 GoF alt paketinin (`builder`, `adapter`, `decorator`, `state`, `strategy`) sorunsuz içe aktarıldığı |
+| 2 | `test_pattern_packages_importable` | 9 GoF alt paketinin (`builder`, `adapter`, `decorator`, `state`, `strategy`, `factory`, `command`, `composite`, `iterator`) ve katmanların sorunsuz içe aktarıldığı |
 | 3 | `test_mission_event_logger` | `MissionEventLogger` olay kaydı ekleme, okuma ve temizleme işlemleri |
-| 4 | `test_architecture_overview_structure` | Mimari özet tablosunun 5 GoF kalıbı için beklenen alanları içerdiği |
+| 4 | `test_architecture_overview_structure` | Mimari özet tablosunun 9 GoF kalıbı için beklenen alanları içerdiği |
 
 ### 3.2. Builder Kalıbı Testleri — [`tests/test_builder.py`](../tests/test_builder.py) (10 Test)
 | # | Test Fonksiyonu | Doğrulanan Davranış |

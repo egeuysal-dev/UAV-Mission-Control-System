@@ -7,6 +7,7 @@ from src.patterns.strategy.concrete_strategies import (
     ShortestPathStrategy,
 )
 from src.patterns.strategy.navigation_system import (
+    STRATEGY_CLASSES_BY_KEY,
     STRATEGY_REGISTRY,
     NavigationSystem,
 )
@@ -18,4 +19,5 @@ __all__ = [
     "LoiteringSearchStrategy",
     "NavigationSystem",
     "STRATEGY_REGISTRY",
+    "STRATEGY_CLASSES_BY_KEY",
 ]
